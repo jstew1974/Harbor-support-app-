@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harbor — Website Media Kit &amp; App Mockups</title>
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #F3EDE3;
+      --surface-strong: #E7DFD2;
+      --primary: #1F4E46;
+      --primary-hover: #173B35;
+      --primary-container: #CDE8E0;
+      --on-primary-container: #0A2923;
+      --ink: #1B2421;
+      --muted: #525E5A;
+      --border: #D5CDC0;
+      --accent: #B85D43;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding: 20px 16px 64px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 28px 22px;
+      margin-bottom: 24px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(26px, 5vw, 36px);
+      font-weight: 600;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .hero p {
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 15px;
+      max-width: 620px;
+      margin-bottom: 20px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 20px;
+      border-radius: var(--radius-pill);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-light {
+      background: var(--bg);
+      color: var(--primary);
+    }
+
+    .btn-light:hover {
+      background: #FFFFFF;
+    }
+
+    .btn-outline-light {
+      background: transparent;
+      color: #FFFFFF;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-outline-light:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .status-toast {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .status-toast.visible {
+      display: block;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .preview-frame {
+      background: var(--surface-strong);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      aspect-ratio: 9 / 16;
+      border: 1px solid var(--border);
+    }
+
+    .preview-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-meta {
+      flex: 1;
+    }
+
+    .pill {
+      display: inline-block;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 8px;
+    }
+
+    .card h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .card p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .tip-box {
+      margin-top: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .tip-box strong {
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <span class="hero-badge">Light Sanctuary Sage • 9:16 Frameless UI</span>
+      <h1>Harbor Website Media Kit</h1>
+      <p>
+        Four high-resolution promotional UI mockups tailored for your landing page, showcase grid, or device-frame templates. Tap any button below to save directly to your phone or computer.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-light" href="landing.html">
+          Open Interactive Demo
+        </a>
+        <a class="btn btn-outline-light" href="landing.html" download="harbor-partner-demo.html">
+          Download Demo HTML
+        </a>
+        <button type="button" class="btn btn-outline-light" id="downloadAllBtn">
+          Download All 4 Mockups
+        </button>
+        <button type="button" class="btn btn-outline-light" id="copyEmbedBtn">
+          Copy Website Grid HTML
+        </button>
+      </div>
+      <div id="statusToast" class="status-toast" role="status" aria-live="polite"></div>
+    </header>
+
+    <section class="grid" aria-label="Harbor App Mockups">
+      <article class="card">
+        <div class="preview-frame">
+          <img
+            src="harbor_today_dashboard.jpg"
+            alt="Harbor Today Dashboard showing morning greeting, 7-day Mood and Energy trend chart, and daily check-in emotion chips"
+            loading="eager"
+          />
+        </div>
+        <div class="card-meta">
+          <span class="pill">01 • Core Hub</span>
+          <h2>Today Dashboard &amp; Mood Trends</h2>
+          <p>Warm greeting hero, weekly Mood &amp; Energy dual-line chart, daily check-in chips, and quick SOS access.</p>
+        </div>
+        <a class="btn btn-primary" href="harbor_today_dashboard.jpg" download="harbor_today_dashboard.jpg">
+          Download JPG
+        </a>
+      </article>
+
+      <article class="card">
+        <div class="preview-frame">
+          <img
+            src="harbor_ai_support_chat.jpg"
+            alt="Harbor AI Support Chat showing empathetic companion conversation, mood context strip, and grounding exercise suggestions"
+            loading="eager"
+          />
+        </div>
+        <div class="card-meta">
+          <span class="pill">02 • AI Companion</span>
+          <h2>AI Support Chat</h2>
+          <p>Empathetic companion powered by Gemini with live mood context, safety disclaimer, and grounding prompts.</p>
+        </div>
+        <a class="btn btn-primary" href="harbor_ai_support_chat.jpg" download="harbor_ai_support_chat.jpg">
+          Download JPG
+        </a>
+      </article>
+
+      <article class="card">
+        <div class="preview-frame">
+          <img
+            src="harbor_medications_tracker.jpg"
+            alt="Harbor Medications and Adherence Tracker showing 93 percent weekly adherence ring, scheduled reminders, and quick dose log pills"
+            loading="eager"
+          />
+        </div>
+        <div class="card-meta">
+          <span class="pill">03 • Daily Routine</span>
+          <h2>Medications &amp; Adherence</h2>
+          <p>Weekly adherence ring, daily reminder switches, and one-tap Taken, Late, or Skipped logging.</p>
+        </div>
+        <a class="btn btn-primary" href="harbor_medications_tracker.jpg" download="harbor_medications_tracker.jpg">
+          Download JPG
+        </a>
+      </article>
+
+      <article class="card">
+        <div class="preview-frame">
+          <img
+            src="harbor_wellness_profile.jpg"
+            alt="Harbor Wellness Profile displaying Level 4 XP card, 6-day coping streak, 14-day practice heatmap, and earned resilience badges"
+            loading="eager"
+          />
+        </div>
+        <div class="card-meta">
+          <span class="pill">04 • Gamification</span>
+          <h2>Wellness Profile &amp; Badges</h2>
+          <p>Sanctuary Level XP card, coping streak counters, 14-day practice heatmap, and earned badges grid.</p>
+        </div>
+        <a class="btn btn-primary" href="harbor_wellness_profile.jpg" download="harbor_wellness_profile.jpg">
+          Download JPG
+        </a>
+      </article>
+    </section>
+
+    <aside class="tip-box">
+      <strong>Phone browser tip:</strong> Tap any <strong>Download JPG</strong> button above, or press and hold any preview image and select <strong>Download image</strong> / <strong>Save to Photos</strong>. All four images are full-bleed 9:16 portrait JPGs ready for responsive website grids.
+    </aside>
+  </main>
+
+  <script>
+    const files = [
+      'harbor_today_dashboard.jpg',
+      'harbor_ai_support_chat.jpg',
+      'harbor_medications_tracker.jpg',
+      'harbor_wellness_profile.jpg'
+    ];
+
+    const toast = document.getElementById('statusToast');
+    let toastTimer = null;
+
+    function showStatus(message) {
+      toast.textContent = message;
+      toast.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('visible'), 4500);
+    }
+
+    document.getElementById('downloadAllBtn').addEventListener('click', () => {
+      showStatus('Starting downloads for all 4 Harbor mockups...');
+      files.forEach((file, index) => {
+        setTimeout(() => {
+          const link = document.createElement('a');
+          link.href = file;
+          link.download = file;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          if (index === files.length - 1) {
+            showStatus('All 4 downloads triggered. Check your browser Downloads folder.');
+          }
+        }, index * 450);
+      });
+    });
+
+    const embedSnippet = `<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;max-width:1080px;margin:0 auto;">
+  <img src="harbor_today_dashboard.jpg" alt="Harbor Today Dashboard and Mood Trends" style="width:100%;border-radius:20px;box-shadow:0 12px 32px rgba(27,36,33,0.12);" />
+  <img src="harbor_ai_support_chat.jpg" alt="Harbor AI Support Chat" style="width:100%;border-radius:20px;box-shadow:0 12px 32px rgba(27,36,33,0.12);" />
+  <img src="harbor_medications_tracker.jpg" alt="Harbor Medications and Adherence Tracker" style="width:100%;border-radius:20px;box-shadow:0 12px 32px rgba(27,36,33,0.12);" />
+  <img src="harbor_wellness_profile.jpg" alt="Harbor Wellness Profile and Badges" style="width:100%;border-radius:20px;box-shadow:0 12px 32px rgba(27,36,33,0.12);" />
+</section>`;
+
+    document.getElementById('copyEmbedBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(embedSnippet);
+        showStatus('Responsive website grid HTML copied to clipboard.');
+      } catch (_) {
+        showStatus('Clipboard permission blocked by browser. Open index.html to copy the grid markup.');
+      }
+    });
+  </script>
+</body>
+</html>

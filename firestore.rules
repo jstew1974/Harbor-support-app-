@@ -1,0 +1,455 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.communityAlias is string &&
+             data.communityAlias.size() >= 3 &&
+             data.communityAlias.size() <= 30 &&
+             data.forumReadOnly is bool &&
+             data.hideTriggerWarnings is bool &&
+             data.journalLockEnabled is bool &&
+             data.blockedAliases is list &&
+             data.blockedAliases.size() <= 50 &&
+             (data.blockedAliases.size() == 0 || data.blockedAliases[0] is string) &&
+             (!('aiName' in data) || (data.aiName is string && data.aiName.size() >= 2 && data.aiName.size() <= 24)) &&
+             (!('interactionStyle' in data) || (data.interactionStyle in ['Empathetic', 'Calming', 'Direct']));
+    }
+
+    function isValidMoodEntry(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.moodScore is int &&
+             data.moodScore >= 1 &&
+             data.moodScore <= 5 &&
+             data.energyLevel is int &&
+             data.energyLevel >= 1 &&
+             data.energyLevel <= 5 &&
+             data.sleepHours is number &&
+             data.sleepHours >= 0 &&
+             data.sleepHours <= 24 &&
+             data.emotions is list &&
+             data.emotions.size() <= 10 &&
+             (data.emotions.size() == 0 || data.emotions[0] is string) &&
+             data.note is string &&
+             data.note.size() <= 1000;
+    }
+
+    function isValidJournalEntry(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 120 &&
+             data.body is string &&
+             data.body.size() >= 1 &&
+             data.body.size() <= 10000 &&
+             data.moodTag is string &&
+             data.moodTag.size() <= 40 &&
+             data.gratitude is string &&
+             data.gratitude.size() <= 500 &&
+             data.promptUsed is string &&
+             data.promptUsed.size() <= 200 &&
+             (!('promptCategory' in data) || (data.promptCategory is string && data.promptCategory.size() <= 60));
+    }
+
+    function isValidMedication(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 100 &&
+             data.dosage is string &&
+             data.dosage.size() >= 1 &&
+             data.dosage.size() <= 60 &&
+             data.reminderHour is int &&
+             data.reminderHour >= 0 &&
+             data.reminderHour <= 23 &&
+             data.reminderMinute is int &&
+             data.reminderMinute >= 0 &&
+             data.reminderMinute <= 59 &&
+             data.frequency is string &&
+             data.frequency.size() >= 1 &&
+             data.frequency.size() <= 60 &&
+             data.instructions is string &&
+             data.instructions.size() <= 300 &&
+             data.active is bool;
+    }
+
+    function isValidDoseLog(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.medicationId is string &&
+             data.medicationId.size() >= 1 &&
+             data.medicationId.size() <= 128 &&
+             data.medicationName is string &&
+             data.medicationName.size() >= 1 &&
+             data.medicationName.size() <= 100 &&
+             data.dosage is string &&
+             data.dosage.size() >= 1 &&
+             data.dosage.size() <= 60 &&
+             data.status in ['TAKEN', 'SKIPPED', 'LATE'] &&
+             data.scheduledTime is string &&
+             data.scheduledTime.size() >= 1 &&
+             data.scheduledTime.size() <= 30 &&
+             data.notes is string &&
+             data.notes.size() <= 300;
+    }
+
+    function isValidEmergencyContact(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 80 &&
+             data.relationship is string &&
+             data.relationship.size() >= 1 &&
+             data.relationship.size() <= 60 &&
+             data.phoneNumber is string &&
+             data.phoneNumber.size() >= 3 &&
+             data.phoneNumber.size() <= 30 &&
+             data.primaryContact is bool;
+    }
+
+    function isValidCopingFavorite(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 100 &&
+             data.category is string &&
+             data.category.size() >= 1 &&
+             data.category.size() <= 50 &&
+             data.steps is string &&
+             data.steps.size() >= 1 &&
+             data.steps.size() <= 1500;
+    }
+
+    function isValidCopingSession(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.strategyId is string &&
+             data.strategyId.size() >= 1 &&
+             data.strategyId.size() <= 128 &&
+             data.strategyTitle is string &&
+             data.strategyTitle.size() >= 1 &&
+             data.strategyTitle.size() <= 100 &&
+             data.category is string &&
+             data.category.size() >= 1 &&
+             data.category.size() <= 50 &&
+             data.durationMinutes is int &&
+             data.durationMinutes >= 1 &&
+             data.durationMinutes <= 120 &&
+             data.reliefRating is int &&
+             data.reliefRating >= 1 &&
+             data.reliefRating <= 5;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.authorId is string &&
+             data.authorAlias is string &&
+             data.authorAlias.size() >= 3 &&
+             data.authorAlias.size() <= 30 &&
+             data.category in ['Encouragement', 'Coping Wins', 'Daily Check-in', 'Medication Journey', 'Listening Ear'] &&
+             data.title is string &&
+             data.title.size() >= 3 &&
+             data.title.size() <= 120 &&
+             data.body is string &&
+             data.body.size() >= 5 &&
+             data.body.size() <= 2000 &&
+             data.contentWarning is string &&
+             data.contentWarning.size() <= 100 &&
+             data.visibility in ['COMMUNITY', 'PRIVATE'] &&
+             data.supportCount is int &&
+             data.supportCount >= 0 &&
+             data.replyCount is int &&
+             data.replyCount >= 0;
+    }
+
+    function isValidCommunityReply(data) {
+      return data.authorId is string &&
+             data.authorId == request.auth.uid &&
+             data.authorAlias is string &&
+             data.authorAlias.size() >= 3 &&
+             data.authorAlias.size() <= 30 &&
+             data.body is string &&
+             data.body.size() >= 2 &&
+             data.body.size() <= 1000 &&
+             data.visibility == 'COMMUNITY';
+    }
+
+    function isValidCommunityReport(data) {
+      return data.reporterId is string &&
+             data.reporterId == request.auth.uid &&
+             data.postId is string &&
+             isValidId(data.postId) &&
+             data.reason is string &&
+             data.reason.size() >= 3 &&
+             data.reason.size() <= 200;
+    }
+
+    // User profile & subcollections
+    match /users/{userId} {
+      allow get, list: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'communityAlias', 'forumReadOnly', 'hideTriggerWarnings', 'journalLockEnabled', 'blockedAliases', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'communityAlias', 'forumReadOnly', 'hideTriggerWarnings', 'journalLockEnabled', 'blockedAliases', 'aiName', 'interactionStyle', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['communityAlias', 'forumReadOnly', 'hideTriggerWarnings', 'journalLockEnabled', 'blockedAliases', 'aiName', 'interactionStyle', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /mood_entries/{entryId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(entryId);
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidMoodEntry(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'moodScore', 'energyLevel', 'sleepHours', 'emotions', 'note', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'moodScore', 'energyLevel', 'sleepHours', 'emotions', 'note', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidMoodEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['moodScore', 'energyLevel', 'sleepHours', 'emotions', 'note', 'updatedAt']);
+      }
+
+      match /journal_entries/{entryId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(entryId);
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidJournalEntry(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'title', 'body', 'moodTag', 'gratitude', 'promptUsed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'body', 'moodTag', 'gratitude', 'promptUsed', 'promptCategory', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidJournalEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'moodTag', 'gratitude', 'promptUsed', 'promptCategory', 'updatedAt']);
+      }
+
+      match /medications/{medId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(medId);
+        allow create: if isOwner(userId) &&
+                         isValidId(medId) &&
+                         isValidMedication(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'name', 'dosage', 'reminderHour', 'reminderMinute', 'frequency', 'instructions', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'dosage', 'reminderHour', 'reminderMinute', 'frequency', 'instructions', 'active', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) &&
+                         isValidId(medId) &&
+                         isValidMedication(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'dosage', 'reminderHour', 'reminderMinute', 'frequency', 'instructions', 'active', 'updatedAt']);
+      }
+
+      match /dose_logs/{logId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(logId);
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidDoseLog(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'medicationId', 'medicationName', 'dosage', 'status', 'scheduledTime', 'notes', 'loggedAt', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'medicationId', 'medicationName', 'dosage', 'status', 'scheduledTime', 'notes', 'loggedAt', 'createdAt']) &&
+                         isValidTimestamp(incoming().loggedAt) &&
+                         isValidTimestamp(incoming().createdAt);
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidDoseLog(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().medicationId == existing().medicationId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes']);
+      }
+
+      match /emergency_contacts/{contactId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(contactId);
+        allow create: if isOwner(userId) &&
+                         isValidId(contactId) &&
+                         isValidEmergencyContact(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'name', 'relationship', 'phoneNumber', 'primaryContact', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'relationship', 'phoneNumber', 'primaryContact', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) &&
+                         isValidId(contactId) &&
+                         isValidEmergencyContact(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'relationship', 'phoneNumber', 'primaryContact', 'updatedAt']);
+      }
+
+      match /coping_favorites/{strategyId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(strategyId);
+        allow create: if isOwner(userId) &&
+                         isValidId(strategyId) &&
+                         isValidCopingFavorite(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'steps', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'steps', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow update: if isOwner(userId) &&
+                         isValidId(strategyId) &&
+                         isValidCopingFavorite(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'steps', 'updatedAt']);
+      }
+
+      match /coping_sessions/{sessionId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(sessionId);
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidCopingSession(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'strategyId', 'strategyTitle', 'category', 'durationMinutes', 'reliefRating', 'completedAt', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'strategyId', 'strategyTitle', 'category', 'durationMinutes', 'reliefRating', 'completedAt', 'createdAt']) &&
+                         isValidTimestamp(incoming().completedAt) &&
+                         isValidTimestamp(incoming().createdAt);
+      }
+    }
+
+    // Pseudonymous Community Support Forum
+    match /community_posts/{postId} {
+      allow list: if isSignedIn() && (resource.data.visibility == 'COMMUNITY' || resource.data.authorId == request.auth.uid);
+      allow get: if isSignedIn() && isValidId(postId) && (existing().visibility == 'COMMUNITY' || existing().authorId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidCommunityPost(incoming()) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().supportCount == 0 &&
+                       incoming().replyCount == 0 &&
+                       incoming().keys().hasAll(['authorId', 'authorAlias', 'category', 'title', 'body', 'contentWarning', 'visibility', 'supportCount', 'replyCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorAlias', 'category', 'title', 'body', 'contentWarning', 'visibility', 'supportCount', 'replyCount', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidCommunityPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           existing().authorId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['authorAlias', 'category', 'title', 'body', 'contentWarning', 'visibility', 'updatedAt']) &&
+                           isValidTimestamp(incoming().updatedAt)
+                         ) ||
+                         (
+                           existing().visibility == 'COMMUNITY' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['supportCount']) &&
+                           (
+                             (incoming().supportCount == existing().supportCount + 1 &&
+                              !exists(/databases/$(database)/documents/community_posts/$(postId)/supports/$(request.auth.uid)) &&
+                              existsAfter(/databases/$(database)/documents/community_posts/$(postId)/supports/$(request.auth.uid))) ||
+                             (incoming().supportCount == existing().supportCount - 1 &&
+                              exists(/databases/$(database)/documents/community_posts/$(postId)/supports/$(request.auth.uid)) &&
+                              !existsAfter(/databases/$(database)/documents/community_posts/$(postId)/supports/$(request.auth.uid)))
+                           )
+                         ) ||
+                         (
+                           existing().visibility == 'COMMUNITY' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['replyCount']) &&
+                           incoming().replyCount == existing().replyCount + 1
+                         )
+                       );
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      match /replies/{replyId} {
+        allow list: if isSignedIn() && resource.data.visibility == 'COMMUNITY';
+        allow get: if isSignedIn() && isValidId(replyId) && existing().visibility == 'COMMUNITY';
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(replyId) &&
+                         isValidCommunityReply(incoming()) &&
+                         incoming().keys().hasAll(['authorId', 'authorAlias', 'body', 'visibility', 'createdAt']) &&
+                         incoming().keys().hasOnly(['authorId', 'authorAlias', 'body', 'visibility', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         exists(/databases/$(database)/documents/community_posts/$(postId)) &&
+                         get(/databases/$(database)/documents/community_posts/$(postId)).data.visibility == 'COMMUNITY';
+        allow delete: if isSignedIn() && isValidId(replyId) && existing().authorId == request.auth.uid;
+      }
+
+      match /supports/{supporterId} {
+        allow list: if isOwner(supporterId);
+        allow get: if isOwner(supporterId) && isValidId(supporterId);
+        allow create: if isOwner(supporterId) &&
+                         isValidId(postId) &&
+                         isValidId(supporterId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         exists(/databases/$(database)/documents/community_posts/$(postId)) &&
+                         get(/databases/$(database)/documents/community_posts/$(postId)).data.visibility == 'COMMUNITY';
+        allow delete: if isOwner(supporterId) && isValidId(postId) && isValidId(supporterId);
+      }
+    }
+
+    match /community_reports/{reportId} {
+      allow list: if isSignedIn() && resource.data.reporterId == request.auth.uid;
+      allow get: if isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid;
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isValidCommunityReport(incoming()) &&
+                       incoming().keys().hasAll(['reporterId', 'postId', 'reason', 'createdAt']) &&
+                       incoming().keys().hasOnly(['reporterId', 'postId', 'reason', 'createdAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       exists(/databases/$(database)/documents/community_posts/$(incoming().postId));
+    }
+  }
+}

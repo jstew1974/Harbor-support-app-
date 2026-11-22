@@ -1,0 +1,6 @@
+{
+  "name": "Harbor",
+  "description": "Mental wellness companion featuring mood tracking, secure journaling, coping resources, AI support chat, medication reminders, emergency contacts, progress charts, clinician export reports, and a privacy-first community forum.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

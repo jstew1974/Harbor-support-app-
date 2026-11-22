@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User privacy preferences and pseudonymous community alias.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "communityAlias": { "type": "string", "description": "Pseudonymous handle shown in the community forum." },
+        "forumReadOnly": { "type": "boolean", "description": "Whether the user restricts themselves to read-only browsing." },
+        "hideTriggerWarnings": { "type": "boolean", "description": "Whether posts with content warnings are blurred/collapsed." },
+        "journalLockEnabled": { "type": "boolean", "description": "Whether biometric/PIN lock is required for the private journal." },
+        "blockedAliases": { "type": "array", "description": "Up to 50 community aliases hidden from the user's feed." },
+        "aiName": { "type": "string", "description": "Custom display name for the AI wellness companion (2-24 chars)." },
+        "interactionStyle": { "type": "string", "enum": ["Empathetic", "Calming", "Direct"], "description": "Preferred AI companion communication style." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "communityAlias", "forumReadOnly", "hideTriggerWarnings", "journalLockEnabled", "blockedAliases", "createdAt", "updatedAt"]
+    },
+    "MoodEntry": {
+      "title": "MoodEntry",
+      "description": "Daily mood, energy, sleep, emotions, and context check-in.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "moodScore": { "type": "integer", "description": "Mood rating from 1 to 5." },
+        "energyLevel": { "type": "integer", "description": "Energy rating from 1 to 5." },
+        "sleepHours": { "type": "number", "description": "Hours of sleep from 0 to 24." },
+        "emotions": { "type": "array", "description": "Up to 10 emotion tags." },
+        "note": { "type": "string", "description": "Optional context or trigger note." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "moodScore", "energyLevel", "sleepHours", "emotions", "note", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Private locked journal entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "moodTag": { "type": "string" },
+        "gratitude": { "type": "string" },
+        "promptUsed": { "type": "string" },
+        "promptCategory": { "type": "string", "description": "Optional therapeutic prompt category badge." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "moodTag", "gratitude", "promptUsed", "createdAt", "updatedAt"]
+    },
+    "Medication": {
+      "title": "Medication",
+      "description": "Medication schedule and WorkManager reminder settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "dosage": { "type": "string" },
+        "reminderHour": { "type": "integer" },
+        "reminderMinute": { "type": "integer" },
+        "frequency": { "type": "string" },
+        "instructions": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "dosage", "reminderHour", "reminderMinute", "frequency", "instructions", "active", "createdAt", "updatedAt"]
+    },
+    "DoseLog": {
+      "title": "DoseLog",
+      "description": "Persistent medication dose history record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "medicationId": { "type": "string" },
+        "medicationName": { "type": "string" },
+        "dosage": { "type": "string" },
+        "status": { "type": "string", "enum": ["TAKEN", "SKIPPED", "LATE"] },
+        "scheduledTime": { "type": "string" },
+        "notes": { "type": "string" },
+        "loggedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "medicationId", "medicationName", "dosage", "status", "scheduledTime", "notes", "loggedAt", "createdAt"]
+    },
+    "EmergencyContact": {
+      "title": "EmergencyContact",
+      "description": "Trusted personal emergency contact.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "relationship": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "primaryContact": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "relationship", "phoneNumber", "primaryContact", "createdAt", "updatedAt"]
+    },
+    "CopingFavorite": {
+      "title": "CopingFavorite",
+      "description": "User-saved or custom coping strategy card.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "steps": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "steps", "createdAt", "updatedAt"]
+    },
+    "CopingSession": {
+      "title": "CopingSession",
+      "description": "Completed coping strategy usage record driving streaks, badges, and milestones.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "strategyId": { "type": "string" },
+        "strategyTitle": { "type": "string" },
+        "category": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "reliefRating": { "type": "integer" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "strategyId", "strategyTitle", "category", "durationMinutes", "reliefRating", "completedAt", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Pseudonymous community support post with privacy controls.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorAlias": { "type": "string" },
+        "category": { "type": "string", "enum": ["Encouragement", "Coping Wins", "Daily Check-in", "Medication Journey", "Listening Ear"] },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "contentWarning": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["COMMUNITY", "PRIVATE"] },
+        "supportCount": { "type": "integer" },
+        "replyCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorAlias", "category", "title", "body", "contentWarning", "visibility", "supportCount", "replyCount", "createdAt", "updatedAt"]
+    },
+    "CommunityReply": {
+      "title": "CommunityReply",
+      "description": "Pseudonymous reply on a community post.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorAlias": { "type": "string" },
+        "body": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["COMMUNITY"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorAlias", "body", "visibility", "createdAt"]
+    },
+    "CommunitySupport": {
+      "title": "CommunitySupport",
+      "description": "Tracks one empathy reaction per user per post.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "CommunityReport": {
+      "title": "CommunityReport",
+      "description": "Safety report for a community post.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "postId": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "postId", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User privacy settings and pseudonymous forum alias."
+    },
+    "/users/{userId}/mood_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/MoodEntry" },
+      "description": "Private mood check-in history."
+    },
+    "/users/{userId}/journal_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Private biometric-locked journal entries."
+    },
+    "/users/{userId}/medications/{medId}": {
+      "schema": { "$ref": "#/entities/Medication" },
+      "description": "User medication schedules and reminder preferences."
+    },
+    "/users/{userId}/dose_logs/{logId}": {
+      "schema": { "$ref": "#/entities/DoseLog" },
+      "description": "Persistent dose history tracking."
+    },
+    "/users/{userId}/emergency_contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/EmergencyContact" },
+      "description": "Trusted personal emergency contacts."
+    },
+    "/users/{userId}/coping_favorites/{strategyId}": {
+      "schema": { "$ref": "#/entities/CopingFavorite" },
+      "description": "Saved and custom coping strategies."
+    },
+    "/users/{userId}/coping_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/CopingSession" },
+      "description": "Completed coping strategy practice sessions for streaks, badges, and milestones."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Pseudonymous community support posts."
+    },
+    "/community_posts/{postId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/CommunityReply" },
+      "description": "Replies on community posts."
+    },
+    "/community_posts/{postId}/supports/{supporterId}": {
+      "schema": { "$ref": "#/entities/CommunitySupport" },
+      "description": "Empathy reaction markers."
+    },
+    "/community_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/CommunityReport" },
+      "description": "Moderation reports submitted by users."
+    }
+  }
+}
