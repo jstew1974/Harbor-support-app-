@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Harbor — Partner Interactive Demo</title>
+  <meta
+    name="description"
+    content="Harbor brings mood tracking, medication routines, empathetic AI support, and clinician-ready progress reports together in one private space."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #F3EDE3;
+      --surface-strong: #E7DFD2;
+      --surface-elevated: #FFFFFF;
+      --primary: #1F4E46;
+      --primary-hover: #163A34;
+      --primary-container: #CDE8E0;
+      --on-primary-container: #0A2923;
+      --secondary: #4F6F65;
+      --secondary-container: #D6E6DF;
+      --on-secondary-container: #172C25;
+      --terracotta: #B85D43;
+      --terracotta-container: #FFDBD0;
+      --on-terracotta-container: #3E1407;
+      --crisis: #BA3B3B;
+      --crisis-container: #FFDAD6;
+      --on-crisis-container: #410002;
+      --amber: #D9943B;
+      --amber-soft: #FDF0DB;
+      --ink: #1B2421;
+      --muted: #525E5A;
+      --border: #D5CDC0;
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --radius-pill: 999px;
+      --serif: "Lora", Georgia, "Times New Roman", serif;
+      --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: var(--sans);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 12%, rgba(205, 232, 224, 0.52), transparent 44%),
+        radial-gradient(circle at 86% 88%, rgba(231, 223, 210, 0.65), transparent 46%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    #landingView {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+    }
+
+    #landingView.hidden,
+    #demoView.hidden {
+      display: none !important;
+    }
+
+    .landing-card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 22px 54px rgba(27, 36, 33, 0.08);
+      overflow: hidden;
+      animation: fadeUp 0.28s ease;
+    }
+
+    .landing-hero {
+      position: relative;
+      padding: 30px 30px 34px;
+      background:
+        radial-gradient(circle at 82% 22%, rgba(143, 208, 190, 0.30), transparent 52%),
+        linear-gradient(150deg, #122E2A 0%, #1F4E46 54%, #2E6459 100%);
+      color: #FFFFFF;
+      overflow: hidden;
+    }
+
+    .landing-hero-wave {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      width: 100%;
+      height: 36px;
+      opacity: 0.16;
+      pointer-events: none;
+    }
+
+    .landing-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .wordmark {
+      font-family: var(--serif);
+      font-size: 34px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .tagline {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.86);
+      font-weight: 500;
+    }
+
+    .landing-body {
+      padding: 32px 30px 28px;
+      text-align: center;
+    }
+
+    .landing-body h1 {
+      font-family: var(--serif);
+      font-size: clamp(24px, 4.8vw, 31px);
+      font-weight: 600;
+      line-height: 1.24;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .landing-mission {
+      font-size: 15.5px;
+      color: var(--muted);
+      max-width: 470px;
+      margin: 0 auto 26px;
+    }
+
+    .landing-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 56px;
+      padding: 15px 24px;
+      border: none;
+      border-radius: var(--radius-pill);
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(31, 78, 70, 0.22);
+      transition: background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+    }
+
+    .landing-cta:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(31, 78, 70, 0.26);
+    }
+
+    .landing-cta:active {
+      transform: translateY(0);
+    }
+
+    .readonly-note {
+      margin-top: 20px;
+      padding: 13px 15px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    .readonly-note svg {
+      flex-shrink: 0;
+      color: var(--primary);
+    }
+
+    .landing-footnote {
+      margin-top: 15px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    #demoView {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .app-frame {
+      width: 100%;
+      height: 100dvh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      #demoView {
+        padding: 20px 16px;
+      }
+
+      .app-frame {
+        max-width: 440px;
+        height: min(860px, calc(100dvh - 40px));
+        border-radius: 32px;
+        border: 1px solid var(--border);
+        box-shadow: 0 28px 68px rgba(27, 36, 33, 0.14);
+      }
+    }
+
+    .top-bar {
+      background: var(--bg);
+      padding: 12px 14px 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      border-bottom: 1px solid rgba(213, 205, 192, 0.45);
+    }
+
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .top-bar-title {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-bar-sub-title {
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(31, 78, 70, 0.08);
+    }
+
+    .sos-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 38px;
+      padding: 0 13px;
+      border: none;
+      border-radius: var(--radius-pill);
+      background: var(--crisis-container);
+      color: var(--on-crisis-container);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .preview-banner {
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+      padding: 6px 12px 6px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .preview-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .preview-banner-left span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .overview-btn {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+    }
+
+    .overview-btn:hover {
+      background: rgba(31, 78, 70, 0.10);
+    }
+
+    .screen-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px 16px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .screen-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .screen-scroll::-webkit-scrollbar-thumb {
+      background: rgba(82, 94, 90, 0.24);
+      border-radius: 99px;
+    }
+
+    .bottom-nav {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+      flex-shrink: 0;
+    }
+
+    .bottom-nav.hidden,
+    .preview-banner.hidden,
+    .chat-composer.hidden {
+      display: none;
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px 2px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .nav-pill {
+      width: 52px;
+      height: 30px;
+      border-radius: var(--radius-pill);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    .nav-item.active .nav-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .section-title {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .section-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .card {
+      background: var(--surface-elevated);
+      border: 1px solid rgba(213, 205, 192, 0.85);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-soft {
+      background: var(--surface);
+      border: 1px solid rgba(213, 205, 192, 0.85);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-pine {
+      background: linear-gradient(145deg, #163A34 0%, #1F4E46 65%, #2B6257 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-container {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-crisis {
+      background: var(--crisis-container);
+      color: var(--on-crisis-container);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.28;
+    }
+
+    .card-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--secondary);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .chip-pine {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: transparent;
+    }
+
+    .chip-amber {
+      background: var(--amber-soft);
+      color: #7D4E0D;
+      border-color: transparent;
+    }
+
+    .chip-coral {
+      background: var(--crisis-container);
+      color: var(--on-crisis-container);
+      border-color: transparent;
+    }
+
+    .chip-terra {
+      background: var(--terracotta-container);
+      color: var(--on-terracotta-container);
+      border-color: transparent;
+    }
+
+    .filter-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .filter-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-chip {
+      flex-shrink: 0;
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.14s ease;
+    }
+
+    .filter-chip.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn-tonal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 42px;
+      padding: 8px 15px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 42px;
+      padding: 8px 15px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .btn-crisis {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 9px 16px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: var(--crisis);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .btn-locked {
+      opacity: 0.86;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: var(--surface);
+      border: 1px solid rgba(213, 205, 192, 0.8);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+    }
+
+    .metric-value {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--primary);
+      line-height: 1.15;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .quick-tile {
+      text-align: left;
+      border: 1px solid rgba(213, 205, 192, 0.85);
+      background: var(--surface-elevated);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .quick-tile:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .quick-tile strong {
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .quick-tile span {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .care-card {
+      width: 100%;
+      text-align: left;
+      border: 1px solid rgba(213, 205, 192, 0.85);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: transform 0.12s ease;
+    }
+
+    .care-card:hover {
+      transform: translateY(-1px);
+    }
+
+    .care-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .care-card-text h3 {
+      font-family: var(--serif);
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .care-card-text p {
+      font-size: 12.5px;
+      line-height: 1.4;
+      opacity: 0.88;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(213, 205, 192, 0.55);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    .switch-pill {
+      width: 46px;
+      height: 26px;
+      border-radius: 99px;
+      border: none;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      background: #C8C1B5;
+      flex-shrink: 0;
+    }
+
+    .switch-pill.on {
+      background: var(--primary);
+      justify-content: flex-end;
+    }
+
+    .switch-knob {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+    }
+
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bubble {
+      max-width: 88%;
+      padding: 13px 15px;
+      border-radius: 20px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .bubble-ai {
+      align-self: flex-start;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 6px;
+      color: var(--ink);
+    }
+
+    .bubble-user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #FFFFFF;
+      border-bottom-right-radius: 6px;
+    }
+
+    .bubble-meta {
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--secondary);
+    }
+
+    .chat-composer {
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .chat-fake-input {
+      flex: 1;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .pacer-box {
+      background: linear-gradient(155deg, #163A34, #21544B);
+      color: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .pacer-ring-wrap {
+      width: 132px;
+      height: 132px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .pacer-ring {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: rgba(205, 232, 224, 0.22);
+      border: 3px solid #8FD0BE;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 3.8s ease-in-out;
+    }
+
+    .pacer-ring.expand {
+      transform: scale(1.26);
+    }
+
+    .pacer-ring.contract {
+      transform: scale(0.84);
+    }
+
+    .pacer-phase {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .pacer-count {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .heatmap-row {
+      display: grid;
+      grid-template-columns: repeat(14, 1fr);
+      gap: 5px;
+    }
+
+    .heat-cell {
+      aspect-ratio: 1;
+      border-radius: 6px;
+      background: var(--surface-strong);
+    }
+
+    .heat-cell.lvl-1 { background: #BFE2D7; }
+    .heat-cell.lvl-2 { background: #64A492; }
+    .heat-cell.lvl-3 { background: var(--primary); }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 72%;
+      border-radius: 99px;
+      background: #8FD0BE;
+    }
+
+    .cw-box {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lock-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #1B2421;
+      color: #FFFFFF;
+      padding: 12px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 999;
+      max-width: calc(100vw - 28px);
+    }
+
+    .lock-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(213, 205, 192, 0.65);
+      margin: 2px 0;
+    }
+
+    .bullet-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .muted-sm {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      .landing-hero { padding: 24px 22px 28px; }
+      .landing-body { padding: 26px 22px 24px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="landingView" aria-label="Harbor Partner Preview Overview">
+    <div class="landing-card">
+      <header class="landing-hero">
+        <div class="landing-badge">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          Partner Preview
+        </div>
+        <div class="brand-row">
+          <span class="wordmark">Harbor</span>
+          <span class="tagline">Your calm daily companion</span>
+        </div>
+        <svg class="landing-hero-wave" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,24 C120,42 240,6 380,22 C480,34 540,14 600,20 L600,40 L0,40 Z" fill="#FFFFFF"></path>
+        </svg>
+      </header>
+
+      <section class="landing-body">
+        <h1>A calm, private companion for daily mental wellness</h1>
+        <p class="landing-mission">
+          Harbor brings mood tracking, medication routines, empathetic AI support, and clinician-ready progress reports together in one private space.
+        </p>
+
+        <button type="button" class="landing-cta" id="launchDemoBtn">
+          <span>Launch Interactive Demo</span>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+
+        <div class="readonly-note" role="note">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Read-only preview &bull; Scroll every screen freely; settings and entries are locked for review.</span>
+        </div>
+
+        <p class="landing-footnote">
+          Wellness preview only &middot; Not a substitute for professional medical advice, diagnosis, or crisis care.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <section id="demoView" class="hidden" aria-label="Harbor Interactive Read-Only Walkthrough">
+    <div class="app-frame">
+      <header class="top-bar" id="topBar"></header>
+
+      <div class="preview-banner" id="previewBanner">
+        <div class="preview-banner-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Partner Preview &bull; Read-Only Walkthrough</span>
+        </div>
+        <button type="button" class="overview-btn" id="overviewBtn">Overview</button>
+      </div>
+
+      <div class="screen-scroll" id="screenBody"></div>
+
+      <div class="chat-composer hidden" id="chatComposer">
+        <button type="button" class="chat-fake-input" data-locked="true">
+          Sample conversation &mdash; live chat is locked for review
+        </button>
+        <button type="button" class="btn-tonal btn-locked" data-locked="true" aria-label="Send locked">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="bottom-nav" id="bottomNav" aria-label="Primary Navigation">
+        <button type="button" class="nav-item active" data-tab="today">
+          <span class="nav-pill">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+          </span>
+          <span>Today</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="journal">
+          <span class="nav-pill">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </span>
+          <span>Journal</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="meds">
+          <span class="nav-pill">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5L3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 0 1-7 7z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/></svg>
+          </span>
+          <span>Meds</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="care">
+          <span class="nav-pill">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4-3 8-7 8-12a8 8 0 1 0-16 0c0 5 4 9 8 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          </span>
+          <span>Care</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="community">
+          <span class="nav-pill">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </span>
+          <span>Community</span>
+        </button>
+      </nav>
+    </div>
+  </section>
+
+  <div id="lockToast" class="lock-toast" role="status" aria-live="polite">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8FD0BE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+    </svg>
+    <span>Read-only partner preview &mdash; settings and entries are locked for review.</span>
+  </div>
+
+  <script>
+    const DATA = {
+      moods7d: [
+        { day: "6d ago", mood: 4, energy: 3, sleep: 7.0, emotions: ["Grounded"], note: "Took a slow weekend morning." },
+        { day: "5d ago", mood: 3, energy: 2, sleep: 6.0, emotions: ["Anxious", "Tired"], note: "Woke up early with racing thoughts; journaling helped." },
+        { day: "4d ago", mood: 4, energy: 4, sleep: 7.5, emotions: ["Hopeful"], note: "Good energy after consistent morning medication." },
+        { day: "3d ago", mood: 3, energy: 3, sleep: 6.5, emotions: ["Restless"], note: "Busy afternoon at work; 5-4-3-2-1 grounding eased tension." },
+        { day: "2d ago", mood: 4, energy: 3, sleep: 7.0, emotions: ["Calm", "Tired"], note: "Quieter evening, read before bed instead of scrolling." },
+        { day: "Yesterday", mood: 5, energy: 4, sleep: 8.0, emotions: ["Grateful", "Grounded"], note: "Productive check-in with therapist; feeling supported." },
+        { day: "Today", mood: 4, energy: 4, sleep: 7.5, emotions: ["Calm", "Hopeful"], note: "Morning walk and box breathing helped start the day steady." }
+      ],
+      moods30dExtra: [
+        { day: "9d ago", mood: 3, energy: 3, sleep: 6.5, emotions: ["Steady"], note: "Holding steady through midweek." },
+        { day: "12d ago", mood: 2, energy: 2, sleep: 5.5, emotions: ["Overwhelmed", "Anxious"], note: "Poor sleep made stress feel heavier today." },
+        { day: "16d ago", mood: 3, energy: 3, sleep: 7.0, emotions: ["Calm"], note: "Recovered energy with an afternoon rest." },
+        { day: "20d ago", mood: 4, energy: 4, sleep: 7.5, emotions: ["Hopeful", "Grateful"], note: "Caught up with a close friend over tea." },
+        { day: "24d ago", mood: 2, energy: 2, sleep: 6.0, emotions: ["Tired", "Irritable"], note: "Felt drained after a long commute." },
+        { day: "27d ago", mood: 3, energy: 3, sleep: 7.0, emotions: ["Grounded"], note: "Started logging daily mood and sleep consistently." }
+      ],
+      journals: [
+        {
+          title: "Finding small pockets of calm",
+          date: "Yesterday",
+          moodTag: "Calm",
+          promptCategory: "Grounding & Calm",
+          promptUsed: "What felt gentle or grounding today?",
+          body: "Noticed that stepping away from screens for ten minutes after lunch kept my afternoon anxiety noticeably lower. Want to keep this routine up during busy workdays.",
+          gratitude: "Warm herbal tea and a quiet afternoon walk"
+        },
+        {
+          title: "Notes before my next appointment",
+          date: "4 days ago",
+          moodTag: "Hopeful",
+          promptCategory: "Actionable Next Step",
+          promptUsed: "What would I like to share with my clinician?",
+          body: "Sleep has improved since setting a consistent 9:30 PM reminder. Mornings still feel a bit sluggish twice a week, which I want to mention alongside my mood trend chart.",
+          gratitude: "Consistent support from my care team"
+        }
+      ],
+      medications: [
+        {
+          name: "Sertraline",
+          dosage: "50 mg",
+          time: "08:00 AM",
+          frequency: "Daily",
+          instructions: "Take with breakfast and a full glass of water.",
+          todayStatus: "Taken at 8:05 AM",
+          active: true
+        },
+        {
+          name: "Magnesium Glycinate",
+          dosage: "200 mg",
+          time: "09:30 PM",
+          frequency: "Nightly",
+          instructions: "Take 30 minutes before sleep.",
+          todayStatus: "Scheduled tonight",
+          active: true
+        }
+      ],
+      doseLogs: [
+        { med: "Sertraline 50 mg", status: "TAKEN", when: "Today • 8:05 AM", note: "Taken with breakfast" },
+        { med: "Magnesium Glycinate 200 mg", status: "TAKEN", when: "Yesterday • 9:32 PM", note: "" },
+        { med: "Sertraline 50 mg", status: "TAKEN", when: "Yesterday • 8:00 AM", note: "" },
+        { med: "Sertraline 50 mg", status: "LATE", when: "2 days ago • 10:15 AM", note: "Taken at 10:15 AM after commute" },
+        { med: "Magnesium Glycinate 200 mg", status: "SKIPPED", when: "3 days ago • 9:30 PM", note: "Fell asleep early" },
+        { med: "Sertraline 50 mg", status: "TAKEN", when: "3 days ago • 8:02 AM", note: "" }
+      ],
+      chatMessages: [
+        {
+          fromUser: false,
+          text: "Hello, I'm Harbor. You don't have to carry everything alone right now. How are you feeling in this moment?"
+        },
+        {
+          fromUser: true,
+          text: "My chest feels tight after back-to-back meetings and my thoughts are racing about tomorrow's deadlines."
+        },
+        {
+          fromUser: false,
+          text: "It makes complete sense that your body feels wound up after hours of back-to-back demands. When everything stacks up at once, your nervous system stays on high alert.\n\nBefore worrying about tomorrow, let's gently anchor in the next 60 seconds together. Would you like to try a quick 5-4-3-2-1 sensory grounding check\u2014starting with naming 3 calm objects you can see right where you are\u2014or take two rounds of 4-4-4-4 box breathing?"
+        },
+        {
+          fromUser: true,
+          text: "Let's do the grounding check. I can see my warm lamp, a ceramic tea mug, and the rain on the window."
+        },
+        {
+          fromUser: false,
+          text: "Those are wonderful anchors\u2014notice the warm glow of the lamp and the steady rhythm of the rain. Now let your shoulders drop an inch and notice 2 physical sensations supporting you right now, like your feet resting on the floor or the warmth of the mug.\n\nYou're doing a great job slowing the momentum down. You can also log this grounding exercise in your Coping Toolkit whenever you're ready."
+        }
+      ],
+      copingCards: [
+        {
+          title: "Box Breathing (4-4-4-4)",
+          category: "Nervous System Reset",
+          duration: "3–4 min",
+          steps: "Inhale smoothly for 4 seconds, hold gently for 4, exhale for 4, and rest empty for 4. Repeat for 4 cycles to signal safety to your nervous system."
+        },
+        {
+          title: "5-4-3-2-1 Sensory Grounding",
+          category: "Grounding",
+          duration: "3 min",
+          steps: "Name 5 things you see, 4 things you feel physically, 3 sounds you hear, 2 scents around you, and 1 grounding thought or taste."
+        },
+        {
+          title: "Compassionate Thought Check",
+          category: "Cognitive Reframing",
+          duration: "5 min",
+          steps: "Write the anxious thought down, ask what evidence supports or challenges it, and reframe it the way you would speak to a close friend."
+        },
+        {
+          title: "TIPP Temperature Reset",
+          category: "Distress Tolerance",
+          duration: "2 min",
+          steps: "Hold a cool cloth or splash cool water across your cheeks and wrists for 20–30 seconds to activate the mammalian dive reflex and slow heart rate."
+        },
+        {
+          title: "Progressive Muscle Release",
+          category: "Somatic Calm",
+          duration: "6 min",
+          steps: "Gently tense each muscle group (shoulders, hands, jaw, calves) for 5 seconds, then fully release for 10 seconds while noticing the contrast."
+        },
+        {
+          title: "Cold Water Reset (Saved Personal Card)",
+          category: "Grounding",
+          duration: "2 min",
+          custom: true,
+          steps: "1. Splash cool water over your wrists and face for 20 seconds.\n2. Drop your shoulders and unclench your jaw.\n3. Take three slow exhales longer than each inhale."
+        }
+      ],
+      clinicalReport: {
+        period: "Past 30 Days • Partner Preview Sample",
+        summary: "Over the 30-day review window, logged mood ratings averaged 3.67/5 with an upward stabilizing trend during the final two weeks. Higher mood check-ins consistently aligned with nights averaging 7.0+ hours of sleep and consistent morning medication routines. Mid-week work deadlines correlated with brief dips in energy and elevated anxiety tags, both of which responded well to brief breathwork and sensory grounding.",
+        avgMood: "3.67 / 5",
+        trend: "Improving",
+        adherence: "88%",
+        adherenceNotes: "88% of logged doses were taken on time or within the late window. Occasional skipped doses clustered on weekend evenings when routine cues shifted; morning adherence remained steady.",
+        copingTotal: "14 sessions",
+        protectiveFactors: ["7+ hours of sleep", "Morning walk & sunlight", "Consistent medication timing", "Box Breathing practice"],
+        stressors: ["Mid-week deadline pressure", "Disrupted sleep (<6 hrs)", "Evening screen fatigue"],
+        effectiveCoping: ["Box Breathing (4-4-4-4)", "5-4-3-2-1 Sensory Grounding", "CBT Thought Reframing"],
+        discussionPoints: [
+          "Explore the correlation between nights with fewer than 6 hours of sleep and next-day anxiety spikes.",
+          "Review gentle weekend evening cues to support evening medication consistency without added pressure.",
+          "Discuss continuing brief mid-afternoon nervous system resets before high-demand workdays.",
+          "Check in on overall energy levels and daytime side-effect tolerability over the past month."
+        ]
+      },
+      communityPosts: [
+        {
+          id: "post_1",
+          author: "QuietWillow19",
+          category: "Coping Wins",
+          date: "Yesterday",
+          title: "Small win: stayed consistent with evening wind-down",
+          body: "For the first time in months I kept my phone in another room for 4 nights straight. Still had an anxious morning once, but I bounced back faster.",
+          warning: "",
+          supportCount: 6,
+          replies: [
+            { author: "StillBrook52", date: "5h ago", body: "That is a huge win! Four nights in a row builds real momentum." }
+          ]
+        },
+        {
+          id: "post_2",
+          author: "SteadyCedar84",
+          category: "Medication Journey",
+          date: "3 days ago",
+          title: "Reminder checklist finally helped me stop second-guessing doses",
+          body: "I used to forget whether I actually took my morning dose or just thought about it. Checking it off right after breakfast took away so much daily stress.",
+          warning: "",
+          supportCount: 4,
+          replies: []
+        },
+        {
+          id: "post_3",
+          author: "WarmLantern73",
+          category: "Listening Ear",
+          date: "5 days ago",
+          title: "Tough week with panic spikes before crowded commutes",
+          body: "Sharing in case anyone else feels exhausted after fighting off panic on transit. Box breathing helped me get through today's ride one stop at a time.",
+          warning: "Mentions panic attacks",
+          supportCount: 9,
+          replies: [
+            { author: "KindMeadow11", date: "4 days ago", body: "Sending calm thoughts your way\u2014taking it one stop at a time counts." }
+          ]
+        }
+      ],
+      copingHistory: [
+        { title: "Box Breathing (4-4-4-4)", category: "Nervous System Reset", when: "Today", duration: "4 min", relief: "5/5" },
+        { title: "5-4-3-2-1 Sensory Grounding", category: "Grounding", when: "Yesterday", duration: "3 min", relief: "4/5" },
+        { title: "Compassionate Thought Check", category: "Cognitive Reframing", when: "2 days ago", duration: "5 min", relief: "5/5" },
+        { title: "Progressive Muscle Release", category: "Somatic Calm", when: "4 days ago", duration: "6 min", relief: "5/5" }
+      ]
+    };
+
+    const state = {
+      inDemo: false,
+      route: "today",
+      previousTab: "today",
+      chartRange: "7d",
+      communityFilter: "All",
+      copingFilter: "All",
+      revealedWarnings: new Set(),
+      expandedReplies: new Set(["post_1"]),
+      breathingActive: false,
+      breathingTimer: null,
+      breathingPhaseIdx: 0,
+      breathingSecond: 4
+    };
+
+    const TOP_TABS = new Set(["today", "journal", "meds", "care", "community"]);
+
+    const landingView = document.getElementById("landingView");
+    const demoView = document.getElementById("demoView");
+    const topBar = document.getElementById("topBar");
+    const previewBanner = document.getElementById("previewBanner");
+    const screenBody = document.getElementById("screenBody");
+    const bottomNav = document.getElementById("bottomNav");
+    const chatComposer = document.getElementById("chatComposer");
+    const lockToast = document.getElementById("lockToast");
+    let toastTimeout = null;
+
+    function showLockToast() {
+      lockToast.classList.add("visible");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => lockToast.classList.remove("visible"), 2600);
+    }
+
+    function stopBreathing() {
+      state.breathingActive = false;
+      clearInterval(state.breathingTimer);
+      state.breathingTimer = null;
+    }
+
+    function openDemo(route = "today") {
+      state.inDemo = true;
+      state.route = route;
+      if (TOP_TABS.has(route)) state.previousTab = route;
+      landingView.classList.add("hidden");
+      demoView.classList.remove("hidden");
+      if (location.hash !== "#demo") {
+        history.pushState({ demo: true }, "", "#demo");
+      }
+      render();
+    }
+
+    function openLanding() {
+      stopBreathing();
+      state.inDemo = false;
+      demoView.classList.add("hidden");
+      landingView.classList.remove("hidden");
+      if (location.hash === "#demo") {
+        history.pushState({ demo: false }, "", "#overview");
+      }
+    }
+
+    function navigate(route) {
+      stopBreathing();
+      if (TOP_TABS.has(state.route)) {
+        state.previousTab = state.route;
+      }
+      state.route = route;
+      render();
+      screenBody.scrollTop = 0;
+    }
+
+    function renderMoodChartSvg(points) {
+      const w = 360;
+      const h = 132;
+      const padL = 24;
+      const padR = 14;
+      const padT = 16;
+      const padB = 26;
+      const usableW = w - padL - padR;
+      const usableH = h - padT - padB;
+      const step = points.length > 1 ? usableW / (points.length - 1) : 0;
+
+      const moodCoords = points.map((p, i) => ({
+        x: padL + i * step,
+        y: padT + usableH - ((p.mood - 1) / 4) * usableH,
+        label: p.day,
+        val: p.mood
+      }));
+      const sleepCoords = points.map((p, i) => ({
+        x: padL + i * step,
+        y: padT + usableH - ((Math.min(Math.max(p.sleep, 4), 9) - 4) / 5) * usableH
+      }));
+
+      const linePath = (coords) => coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+      const areaPath = `${linePath(moodCoords)} L${moodCoords[moodCoords.length - 1].x.toFixed(1)},${(padT + usableH).toFixed(1)} L${moodCoords[0].x.toFixed(1)},${(padT + usableH).toFixed(1)} Z`;
+
+      const gridLines = [1, 3, 5].map((score) => {
+        const y = padT + usableH - ((score - 1) / 4) * usableH;
+        return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E7DFD2" stroke-width="1" stroke-dasharray="3 3" />
+                <text x="6" y="${(y + 4).toFixed(1)}" font-size="10" fill="#525E5A">${score}</text>`;
+      }).join("");
+
+      const xLabels = moodCoords.filter((_, i) => i === 0 || i === moodCoords.length - 1 || i === Math.floor(moodCoords.length / 2))
+        .map((c) => `<text x="${c.x.toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#525E5A">${c.label}</text>`).join("");
+
+      const dots = moodCoords.map((c) => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#1F4E46" stroke="#FFFFFF" stroke-width="2" />`).join("");
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="132" role="img" aria-label="Mood and sleep trend chart">
+          <defs>
+            <linearGradient id="moodAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1F4E46" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#1F4E46" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          <path d="${areaPath}" fill="url(#moodAreaGrad)" />
+          <path d="${linePath(sleepCoords)}" fill="none" stroke="#B85D43" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round" />
+          <path d="${linePath(moodCoords)}" fill="none" stroke="#1F4E46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          ${dots}
+          ${xLabels}
+        </svg>
+      `;
+    }
+
+    function renderTopBar() {
+      const isTop = TOP_TABS.has(state.route);
+      bottomNav.classList.toggle("hidden", !isTop);
+      previewBanner.classList.toggle("hidden", !isTop);
+      chatComposer.classList.toggle("hidden", state.route !== "ai_chat");
+
+      if (isTop) {
+        topBar.innerHTML = `
+          <div class="top-bar-left">
+            <span class="top-bar-title">Harbor</span>
+          </div>
+          <div class="top-bar-actions">
+            <button type="button" class="icon-btn" data-nav="profile" aria-label="Wellness Profile and Badges" title="Wellness Profile & Badges">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </button>
+            <button type="button" class="sos-pill" data-nav="emergency" aria-label="Emergency SOS">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#BA3B3B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              SOS
+            </button>
+          </div>
+        `;
+      } else {
+        const titles = {
+          ai_chat: "Harbor AI Companion",
+          coping: "Coping Toolkit",
+          reports: "Clinician Reports",
+          emergency: "Crisis & SOS Contacts",
+          profile: "Wellness Profile"
+        };
+        topBar.innerHTML = `
+          <div class="top-bar-left">
+            <button type="button" class="icon-btn" data-back="true" aria-label="Go back">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </button>
+            <span class="top-bar-sub-title">${titles[state.route] || "Harbor"}</span>
+          </div>
+          <div class="top-bar-actions">
+            <span class="chip chip-pine" style="font-size:11px;padding:4px 9px;">Read-Only</span>
+          </div>
+        `;
+      }
+
+      document.querySelectorAll(".nav-item").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === state.route);
+      });
+    }
+
+    function renderToday() {
+      const points = state.chartRange === "7d"
+        ? DATA.moods7d
+        : [...DATA.moods30dExtra.slice().reverse(), ...DATA.moods7d];
+      const avgMood = state.chartRange === "7d" ? "3.9 / 5" : "3.67 / 5";
+      const avgSleep = state.chartRange === "7d" ? "7.1 hrs" : "6.8 hrs";
+
+      const recentMoodCards = [...DATA.moods7d].reverse().map((m) => `
+        <div class="card-soft" style="padding:13px 14px;gap:6px;">
+          <div class="card-header">
+            <strong style="font-size:13.5px;">${m.day}</strong>
+            <span class="chip chip-pine">Mood ${m.mood}/5 &bull; Sleep ${m.sleep}h</span>
+          </div>
+          <div class="chip-row">
+            ${m.emotions.map((e) => `<span class="chip" style="padding:3px 9px;font-size:11.5px;">${e}</span>`).join("")}
+          </div>
+          <p class="muted-sm">${m.note}</p>
+        </div>
+      `).join("");
+
+      return `
+        <div class="card-pine">
+          <div class="card-header">
+            <span style="font-size:12px;font-weight:600;opacity:0.86;">GOOD MORNING &bull; SAMPLE PROFILE</span>
+            <span style="font-size:11.5px;background:rgba(255,255,255,0.16);padding:4px 10px;border-radius:99px;">Unlocked for Preview</span>
+          </div>
+          <h2 style="font-family:var(--serif);font-size:23px;font-weight:600;line-height:1.25;">Steady progress this week</h2>
+          <p style="font-size:13.5px;opacity:0.9;">Today's check-in: <strong>Good (4/5)</strong> &mdash; Calm &amp; Hopeful after 7.5 hours of sleep.</p>
+          <div class="btn-row" style="margin-top:4px;">
+            <button type="button" class="btn-tonal btn-locked" data-locked="true" style="background:#FAF7F2;color:#1F4E46;">
+              + Log Mood Check-In
+            </button>
+            <button type="button" class="btn-tonal" data-nav="ai_chat" style="background:rgba(255,255,255,0.18);color:#FFFFFF;">
+              Open AI Companion
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-label">Mood &amp; Sleep Rhythm</div>
+              <div class="card-title">${state.chartRange === "7d" ? "Past 7 Days" : "Past 30 Days"}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="filter-chip ${state.chartRange === "7d" ? "active" : ""}" data-range="7d" style="min-height:32px;padding:4px 11px;">7D</button>
+              <button type="button" class="filter-chip ${state.chartRange === "30d" ? "active" : ""}" data-range="30d" style="min-height:32px;padding:4px 11px;">30D</button>
+            </div>
+          </div>
+          ${renderMoodChartSvg(points)}
+          <div style="display:flex;gap:14px;font-size:11.5px;color:var(--muted);">
+            <span><strong style="color:#1F4E46;">&#9679;</strong> Mood (1&ndash;5)</span>
+            <span><strong style="color:#B85D43;">- -</strong> Sleep Hours</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-value">${avgMood}</div>
+              <div class="metric-label">Average Mood</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-value">${avgSleep}</div>
+              <div class="metric-label">Average Sleep</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-grid">
+          <button type="button" class="quick-tile" data-nav="ai_chat">
+            <span class="chip chip-pine" style="width:fit-content;">AI Support</span>
+            <strong>Harbor Companion</strong>
+            <span>Read sample grounding conversation</span>
+          </button>
+          <button type="button" class="quick-tile" data-nav="reports">
+            <span class="chip chip-terra" style="width:fit-content;">Clinician</span>
+            <strong>30-Day Report</strong>
+            <span>Provider summary &amp; discussion guide</span>
+          </button>
+          <button type="button" class="quick-tile" data-nav="coping">
+            <span class="chip chip-amber" style="width:fit-content;">Coping</span>
+            <strong>Box Breathing</strong>
+            <span>Try the live 4-4-4-4 visual pacer</span>
+          </button>
+          <button type="button" class="quick-tile" data-nav="meds">
+            <span class="chip" style="width:fit-content;">88% Rate</span>
+            <strong>Medications</strong>
+            <span>1 taken today &bull; 1 tonight</span>
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Recent Check-Ins</div>
+            <span class="muted-sm">${DATA.moods7d.length} this week</span>
+          </div>
+          ${recentMoodCards}
+        </div>
+      `;
+    }
+
+    function renderJournal() {
+      const entriesHtml = DATA.journals.map((j) => `
+        <article class="card">
+          <div class="card-header">
+            <span class="chip chip-pine">${j.moodTag}</span>
+            <span class="muted-sm">${j.date}</span>
+          </div>
+          <h3 class="card-title">${j.title}</h3>
+          <div class="card-soft" style="padding:10px 12px;gap:3px;">
+            <span class="card-label">${j.promptCategory}</span>
+            <span style="font-size:12.5px;color:var(--muted);font-style:italic;">&ldquo;${j.promptUsed}&rdquo;</span>
+          </div>
+          <p style="font-size:13.5px;color:var(--ink);">${j.body}</p>
+          <div class="divider"></div>
+          <p class="muted-sm"><strong style="color:var(--primary);">Gratitude:</strong> ${j.gratitude}</p>
+        </article>
+      `).join("");
+
+      return `
+        <div class="card-header">
+          <div>
+            <h2 class="section-title">Private Journal</h2>
+            <p class="section-sub">Biometric-protected reflections &amp; gentle AI prompts</p>
+          </div>
+          <button type="button" class="btn-outline btn-locked" data-locked="true" style="min-height:36px;padding:6px 12px;font-size:12px;">
+            Lock Screen
+          </button>
+        </div>
+
+        <div class="card-container">
+          <div class="card-header">
+            <span class="card-label" style="color:var(--on-primary-container);">AI Reflection Prompt &bull; Grounding &amp; Calm</span>
+          </div>
+          <p style="font-family:var(--serif);font-size:17px;font-weight:600;line-height:1.35;">
+            &ldquo;What felt gentle or grounding today, even if only for five quiet minutes?&rdquo;
+          </p>
+          <p style="font-size:12.5px;opacity:0.86;">Gentle starter: &ldquo;One moment my shoulders softened today was...&rdquo;</p>
+          <div class="btn-row" style="margin-top:4px;">
+            <button type="button" class="btn-primary btn-locked" data-locked="true" style="min-height:40px;font-size:13px;">+ Write Reflection</button>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="min-height:40px;font-size:13px;">Refresh Prompt</button>
+          </div>
+        </div>
+
+        ${entriesHtml}
+      `;
+    }
+
+    function renderMeds() {
+      const medsHtml = DATA.medications.map((m) => `
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">${m.name} <span style="font-family:var(--sans);font-size:13.5px;font-weight:600;color:var(--muted);">&bull; ${m.dosage}</span></h3>
+              <p class="muted-sm">${m.frequency} at ${m.time} &bull; ${m.todayStatus}</p>
+            </div>
+            <button type="button" class="switch-pill ${m.active ? "on" : ""}" data-locked="true" aria-label="Reminder active switch (locked)">
+              <span class="switch-knob"></span>
+            </button>
+          </div>
+          <p class="muted-sm">${m.instructions}</p>
+          <div class="btn-row">
+            <button type="button" class="btn-tonal btn-locked" data-locked="true" style="min-height:36px;padding:6px 12px;font-size:12.5px;">Mark Taken</button>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="min-height:36px;padding:6px 12px;font-size:12.5px;">Late</button>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="min-height:36px;padding:6px 12px;font-size:12.5px;">Skip</button>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="min-height:36px;padding:6px 12px;font-size:12.5px;">Test Alert</button>
+          </div>
+        </article>
+      `).join("");
+
+      const logsHtml = DATA.doseLogs.map((l) => {
+        const badgeClass = l.status === "TAKEN" ? "chip-pine" : l.status === "LATE" ? "chip-amber" : "chip-coral";
+        return `
+          <div class="setting-row">
+            <div>
+              <div style="font-size:13.5px;font-weight:600;">${l.med}</div>
+              <div class="muted-sm">${l.when}${l.note ? " &mdash; " + l.note : ""}</div>
+            </div>
+            <span class="chip ${badgeClass}" style="font-size:11px;">${l.status}</span>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="card-header">
+          <div>
+            <h2 class="section-title">Medications</h2>
+            <p class="section-sub">Daily routines, reminders &amp; adherence logs</p>
+          </div>
+          <button type="button" class="btn-primary btn-locked" data-locked="true" style="min-height:38px;padding:7px 14px;font-size:12.5px;">+ Add</button>
+        </div>
+
+        <div class="card-pine">
+          <div class="card-header">
+            <span style="font-size:12px;font-weight:600;opacity:0.86;">30-DAY ADHERENCE</span>
+            <span style="font-family:var(--serif);font-size:26px;font-weight:600;">88%</span>
+          </div>
+          <p style="font-size:13px;opacity:0.9;">Morning doses steady; occasional evening reminders skipped on weekends.</p>
+        </div>
+
+        ${medsHtml}
+
+        <div class="card">
+          <div class="card-title">Recent Dose History</div>
+          ${logsHtml}
+        </div>
+      `;
+    }
+
+    function renderCare() {
+      return `
+        <div>
+          <h2 class="section-title">Care &amp; Resources</h2>
+          <p class="section-sub">Support tools, wellness milestones, clinician reports, and crisis care</p>
+        </div>
+
+        <button type="button" class="care-card" data-nav="profile" style="background:var(--secondary-container);color:var(--on-secondary-container);border-color:transparent;">
+          <div class="care-icon" style="color:var(--primary);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          </div>
+          <div class="care-card-text">
+            <h3>Wellness Profile &amp; Milestones</h3>
+            <p>Track earned badges, coping strategy streaks, 14-day practice rhythm, and resilience XP.</p>
+          </div>
+        </button>
+
+        <button type="button" class="care-card" data-nav="ai_chat" style="background:var(--primary-container);color:var(--on-primary-container);border-color:transparent;">
+          <div class="care-icon" style="color:var(--primary);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div class="care-card-text">
+            <h3>Harbor AI Support Companion</h3>
+            <p>24/7 empathetic reflection, coping guidance, and gentle reframing (pre-loaded sample chat).</p>
+          </div>
+        </button>
+
+        <button type="button" class="care-card" data-nav="coping" style="background:var(--surface-elevated);color:var(--ink);">
+          <div class="care-icon" style="background:var(--surface);color:var(--primary);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+          </div>
+          <div class="care-card-text">
+            <h3>Coping Strategy Toolkit</h3>
+            <p>Interactive 4-4-4-4 Box Breathing pacer, 5-4-3-2-1 grounding, and personal coping cards.</p>
+          </div>
+        </button>
+
+        <button type="button" class="care-card" data-nav="reports" style="background:var(--surface-elevated);color:var(--ink);">
+          <div class="care-icon" style="background:var(--surface);color:var(--primary);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <div class="care-card-text">
+            <h3>Clinician Reports &amp; Progress Analytics</h3>
+            <p>Structured 30-day summary of mood, sleep, adherence, and provider discussion points.</p>
+          </div>
+        </button>
+
+        <button type="button" class="care-card" data-nav="emergency" style="background:var(--crisis-container);color:var(--on-crisis-container);border-color:transparent;">
+          <div class="care-icon" style="color:var(--crisis);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div class="care-card-text">
+            <h3>Emergency Contacts &amp; Crisis Helplines</h3>
+            <p>1-tap call or SOS text to trusted contacts, 988 Lifeline, Crisis Text Line, and 911.</p>
+          </div>
+        </button>
+      `;
+    }
+
+    function renderCommunity() {
+      const cats = ["All", "Coping Wins", "Medication Journey", "Listening Ear"];
+      const filtered = state.communityFilter === "All"
+        ? DATA.communityPosts
+        : DATA.communityPosts.filter((p) => p.category === state.communityFilter);
+
+      const postsHtml = filtered.map((p) => {
+        const isHiddenByWarning = p.warning && !state.revealedWarnings.has(p.id);
+        const showReplies = state.expandedReplies.has(p.id);
+        return `
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <strong style="font-size:13px;color:var(--primary);">${p.author}</strong>
+                <span class="muted-sm"> &bull; ${p.date}</span>
+              </div>
+              <span class="chip">${p.category}</span>
+            </div>
+
+            ${isHiddenByWarning ? `
+              <div class="cw-box">
+                <span class="chip chip-amber" style="width:fit-content;">Content Notice: ${p.warning}</span>
+                <p class="muted-sm">Hidden automatically because <strong>Hide Trigger Warnings</strong> is enabled in privacy settings.</p>
+                <button type="button" class="btn-outline" data-reveal="${p.id}" style="width:fit-content;min-height:36px;padding:6px 12px;font-size:12.5px;">
+                  Show post anyway
+                </button>
+              </div>
+            ` : `
+              <h3 class="card-title">${p.title}</h3>
+              <p style="font-size:13.5px;color:var(--ink);">${p.body}</p>
+            `}
+
+            <div class="btn-row" style="margin-top:2px;">
+              <button type="button" class="btn-tonal btn-locked" data-locked="true" style="min-height:36px;padding:5px 12px;font-size:12px;">
+                &#9825; Support (${p.supportCount})
+              </button>
+              <button type="button" class="btn-outline" data-replies="${p.id}" style="min-height:36px;padding:5px 12px;font-size:12px;">
+                Replies (${p.replies.length})
+              </button>
+              <button type="button" class="btn-outline btn-locked" data-locked="true" style="min-height:36px;padding:5px 12px;font-size:12px;">
+                Reply
+              </button>
+            </div>
+
+            ${showReplies && p.replies.length ? `
+              <div class="card-soft" style="padding:11px 12px;gap:6px;">
+                ${p.replies.map((r) => `
+                  <div>
+                    <strong style="font-size:12px;color:var(--primary);">${r.author}</strong>
+                    <span class="muted-sm"> &bull; ${r.date}</span>
+                    <p style="font-size:13px;margin-top:2px;">${r.body}</p>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+          </article>
+        `;
+      }).join("");
+
+      return `
+        <div class="card-header">
+          <div>
+            <h2 class="section-title">Community</h2>
+            <p class="section-sub">Anonymous peer support as <strong>GentleHarbor42</strong></p>
+          </div>
+          <button type="button" class="btn-primary btn-locked" data-locked="true" style="min-height:38px;padding:7px 14px;font-size:12.5px;">+ Post</button>
+        </div>
+
+        <div class="card-soft" style="padding:12px 14px;">
+          <div class="card-header">
+            <span style="font-size:12.5px;"><strong>Privacy Shield Active:</strong> Anonymous alias &bull; Trigger warnings hidden</span>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="min-height:32px;padding:4px 10px;font-size:11.5px;">Edit</button>
+          </div>
+        </div>
+
+        <div class="filter-scroll">
+          ${cats.map((c) => `<button type="button" class="filter-chip ${state.communityFilter === c ? "active" : ""}" data-comm-filter="${c}">${c}</button>`).join("")}
+        </div>
+
+        ${postsHtml}
+      `;
+    }
+
+    function renderAiChat() {
+      const bubbles = DATA.chatMessages.map((m) => `
+        <div class="bubble ${m.fromUser ? "bubble-user" : "bubble-ai"}">
+          ${m.fromUser ? "" : `<div class="bubble-meta">Harbor &bull; Empathetic Style</div>`}
+          ${m.text}
+        </div>
+      `).join("");
+
+      return `
+        <div class="card-soft" style="padding:12px 14px;gap:6px;">
+          <div class="card-header">
+            <span class="chip chip-pine">Sample Preview &bull; Empathetic</span>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="min-height:32px;padding:4px 10px;font-size:11.5px;">Companion Style</button>
+          </div>
+          <p class="muted-sm">Context aware: Current mood <strong>Good (4/5 &bull; Calm, Hopeful)</strong>. Not a licensed therapist; includes 24/7 crisis safety escalation.</p>
+        </div>
+
+        <div class="chat-list">${bubbles}</div>
+
+        <div class="card-crisis" style="padding:12px 14px;">
+          <div class="card-header">
+            <span style="font-size:12.5px;font-weight:600;">Need immediate human support? Call or text 988.</span>
+            <button type="button" class="btn-crisis" data-nav="emergency" style="min-height:32px;padding:4px 11px;font-size:12px;">SOS</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCoping() {
+      const cats = ["All", "Nervous System Reset", "Grounding", "Cognitive Reframing", "Distress Tolerance", "Somatic Calm"];
+      const filtered = state.copingFilter === "All"
+        ? DATA.copingCards
+        : DATA.copingCards.filter((c) => c.category === state.copingFilter);
+
+      const phases = ["Inhale", "Hold", "Exhale", "Hold"];
+      const currentPhase = phases[state.breathingPhaseIdx];
+      const ringClass = state.breathingActive
+        ? (state.breathingPhaseIdx === 0 || state.breathingPhaseIdx === 1 ? "expand" : "contract")
+        : "";
+
+      const cardsHtml = filtered.map((c) => `
+        <article class="card">
+          <div class="card-header">
+            <span class="chip ${c.custom ? "chip-terra" : "chip-pine"}">${c.category}</span>
+            <span class="muted-sm">${c.duration}</span>
+          </div>
+          <h3 class="card-title">${c.title}</h3>
+          <p style="font-size:13.5px;color:var(--ink);white-space:pre-line;">${c.steps}</p>
+          <div class="btn-row">
+            <button type="button" class="btn-tonal btn-locked" data-locked="true" style="min-height:36px;padding:6px 13px;font-size:12.5px;">Log Completed Session</button>
+          </div>
+        </article>
+      `).join("");
+
+      return `
+        <div class="pacer-box">
+          <span style="font-size:11.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;opacity:0.85;">Interactive Preview &bull; 4-4-4-4 Box Breathing</span>
+          <div class="pacer-ring-wrap">
+            <div class="pacer-ring ${ringClass}" id="pacerRing">
+              <span class="pacer-phase" id="pacerPhase">${state.breathingActive ? currentPhase : "Ready"}</span>
+              <span class="pacer-count" id="pacerCount">${state.breathingActive ? state.breathingSecond : "4s"}</span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-tonal" id="togglePacerBtn" style="background:#FAF7F2;color:#1F4E46;">
+              ${state.breathingActive ? "Pause Breathing Pacer" : "Start Breathing Preview"}
+            </button>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="background:transparent;color:#FFFFFF;border-color:rgba(255,255,255,0.4);">
+              + Save Custom Card
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-scroll">
+          ${cats.map((c) => `<button type="button" class="filter-chip ${state.copingFilter === c ? "active" : ""}" data-coping-filter="${c}">${c}</button>`).join("")}
+        </div>
+
+        ${cardsHtml}
+      `;
+    }
+
+    function renderReports() {
+      const r = DATA.clinicalReport;
+      return `
+        <div class="card-pine">
+          <span style="font-size:11.5px;font-weight:700;letter-spacing:0.05em;opacity:0.86;">STRUCTURED PROVIDER BRIEF</span>
+          <h2 style="font-family:var(--serif);font-size:21px;font-weight:600;">${r.period}</h2>
+          <p style="font-size:13px;opacity:0.9;">Objective 30-day synthesis designed to share with a psychiatrist, therapist, or primary care provider.</p>
+          <div class="btn-row" style="margin-top:4px;">
+            <button type="button" class="btn-tonal btn-locked" data-locked="true" style="background:#FAF7F2;color:#1F4E46;">Export Clinician PDF</button>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="background:transparent;color:#FFFFFF;border-color:rgba(255,255,255,0.4);">Regenerate AI Brief</button>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-value">${r.avgMood}</div>
+            <div class="metric-label">Avg Mood (${r.trend})</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-value">${r.adherence}</div>
+            <div class="metric-label">Med Adherence</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-value">${r.copingTotal}</div>
+            <div class="metric-label">Coping Practice</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-value">Excluded</div>
+            <div class="metric-label">Raw Journal Privacy</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Executive Summary</div>
+          <p style="font-size:13.5px;">${r.summary}</p>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Protective Factors</div>
+          <div class="chip-row">
+            ${r.protectiveFactors.map((f) => `<span class="chip chip-pine">${f}</span>`).join("")}
+          </div>
+          <div class="card-label" style="margin-top:6px;">Primary Stressors &amp; Triggers</div>
+          <div class="chip-row">
+            ${r.stressors.map((s) => `<span class="chip chip-coral">${s}</span>`).join("")}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Medication &amp; Coping Notes</div>
+          <p style="font-size:13.5px;">${r.adherenceNotes}</p>
+          <div class="chip-row" style="margin-top:4px;">
+            ${r.effectiveCoping.map((e) => `<span class="chip">${e}</span>`).join("")}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Suggested Provider Discussion Points</div>
+          <ul class="bullet-list">
+            ${r.discussionPoints.map((pt) => `<li>${pt}</li>`).join("")}
+          </ul>
+        </div>
+      `;
+    }
+
+    function renderEmergency() {
+      return `
+        <div class="card-crisis">
+          <span class="card-label" style="color:var(--on-crisis-container);">24/7 IMMEDIATE CRISIS SUPPORT</span>
+          <h2 class="card-title" style="font-size:20px;">You don't have to face a crisis alone</h2>
+          <p style="font-size:13.5px;">Free, confidential human support is available right now. Dialing buttons are paused in this web preview to prevent accidental calls.</p>
+          <div class="btn-row" style="margin-top:4px;">
+            <button type="button" class="btn-crisis btn-locked" data-locked="true">Call 988 Lifeline</button>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="border-color:rgba(186,59,59,0.4);color:var(--on-crisis-container);">Text HOME to 741741</button>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="border-color:rgba(186,59,59,0.4);color:var(--on-crisis-container);">Call 911</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Trusted Emergency Contacts</h3>
+            <button type="button" class="btn-tonal btn-locked" data-locked="true" style="min-height:34px;padding:5px 12px;font-size:12px;">+ Add</button>
+          </div>
+          <div class="card-soft" style="padding:14px;">
+            <div class="card-header">
+              <div>
+                <strong style="font-size:15px;">Jordan Rivera</strong>
+                <div class="muted-sm">Trusted Friend &bull; 555-0148</div>
+              </div>
+              <span class="chip chip-pine">Primary</span>
+            </div>
+            <div class="btn-row" style="margin-top:4px;">
+              <button type="button" class="btn-primary btn-locked" data-locked="true" style="min-height:36px;padding:6px 14px;font-size:12.5px;">Call</button>
+              <button type="button" class="btn-outline btn-locked" data-locked="true" style="min-height:36px;padding:6px 14px;font-size:12.5px;">Send SOS Text</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProfile() {
+      const heatLevels = [1, 2, 0, 2, 1, 3, 2, 1, 0, 2, 3, 2, 2, 3];
+      return `
+        <div class="card-pine">
+          <div class="card-header">
+            <div>
+              <span style="font-size:11.5px;font-weight:700;letter-spacing:0.05em;opacity:0.86;">SANCTUARY LEVEL 4</span>
+              <h2 style="font-family:var(--serif);font-size:22px;font-weight:600;">GentleHarbor42</h2>
+            </div>
+            <span style="font-family:var(--serif);font-size:20px;font-weight:600;">340 XP</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill"></div></div>
+          <p style="font-size:12.5px;opacity:0.9;">Harbor Steward &bull; 6-day coping streak &bull; 11 guided sessions logged</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">14-Day Practice Rhythm</div>
+            <span class="muted-sm">Active 12 of 14 days</span>
+          </div>
+          <div class="heatmap-row">
+            ${heatLevels.map((lvl) => `<div class="heat-cell ${lvl ? "lvl-" + lvl : ""}"></div>`).join("")}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Earned Milestones</div>
+          <div class="chip-row">
+            <span class="chip chip-pine">7-Day Steady Rhythm</span>
+            <span class="chip chip-pine">Mindful Breather</span>
+            <span class="chip chip-amber">Medication Anchor</span>
+            <span class="chip chip-terra">Reflective Writer</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Privacy &amp; Companion Settings (Locked)</div>
+          <div class="setting-row">
+            <div>
+              <strong style="font-size:13.5px;">AI Companion Style</strong>
+              <div class="muted-sm">Harbor &bull; Empathetic</div>
+            </div>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="min-height:32px;padding:4px 10px;font-size:12px;">Customize</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong style="font-size:13.5px;">Biometric Journal &amp; Mood Lock</strong>
+              <div class="muted-sm">Enabled on device</div>
+            </div>
+            <button type="button" class="switch-pill on" data-locked="true" aria-label="Biometric lock enabled (locked)"><span class="switch-knob"></span></button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong style="font-size:13.5px;">Hide Trigger Warnings</strong>
+              <div class="muted-sm">Blur sensitive community posts</div>
+            </div>
+            <button type="button" class="switch-pill on" data-locked="true" aria-label="Hide trigger warnings enabled (locked)"><span class="switch-knob"></span></button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong style="font-size:13.5px;">Community Read-Only Mode</strong>
+              <div class="muted-sm">Browse without posting</div>
+            </div>
+            <button type="button" class="switch-pill" data-locked="true" aria-label="Community read-only disabled (locked)"><span class="switch-knob"></span></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Recent Coping Sessions</div>
+          ${DATA.copingHistory.map((s) => `
+            <div class="setting-row">
+              <div>
+                <strong style="font-size:13.5px;">${s.title}</strong>
+                <div class="muted-sm">${s.category} &bull; ${s.when} &bull; ${s.duration}</div>
+              </div>
+              <span class="chip chip-pine">Relief ${s.relief}</span>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function render() {
+      renderTopBar();
+      const map = {
+        today: renderToday,
+        journal: renderJournal,
+        meds: renderMeds,
+        care: renderCare,
+        community: renderCommunity,
+        ai_chat: renderAiChat,
+        coping: renderCoping,
+        reports: renderReports,
+        emergency: renderEmergency,
+        profile: renderProfile
+      };
+      screenBody.innerHTML = (map[state.route] || renderToday)();
+    }
+
+    document.getElementById("launchDemoBtn").addEventListener("click", () => openDemo("today"));
+    document.getElementById("overviewBtn").addEventListener("click", openLanding);
+
+    bottomNav.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-tab]");
+      if (btn) navigate(btn.dataset.tab);
+    });
+
+    document.addEventListener("click", (e) => {
+      const locked = e.target.closest("[data-locked]");
+      if (locked) {
+        showLockToast();
+        return;
+      }
+
+      const navBtn = e.target.closest("[data-nav]");
+      if (navBtn) {
+        navigate(navBtn.dataset.nav);
+        return;
+      }
+
+      const backBtn = e.target.closest("[data-back]");
+      if (backBtn) {
+        navigate(state.previousTab || "today");
+        return;
+      }
+
+      const rangeBtn = e.target.closest("[data-range]");
+      if (rangeBtn) {
+        state.chartRange = rangeBtn.dataset.range;
+        render();
+        return;
+      }
+
+      const commFilter = e.target.closest("[data-comm-filter]");
+      if (commFilter) {
+        state.communityFilter = commFilter.dataset.commFilter;
+        render();
+        return;
+      }
+
+      const copingFilter = e.target.closest("[data-coping-filter]");
+      if (copingFilter) {
+        state.copingFilter = copingFilter.dataset.copingFilter;
+        render();
+        return;
+      }
+
+      const revealBtn = e.target.closest("[data-reveal]");
+      if (revealBtn) {
+        state.revealedWarnings.add(revealBtn.dataset.reveal);
+        render();
+        return;
+      }
+
+      const replyToggle = e.target.closest("[data-replies]");
+      if (replyToggle) {
+        const id = replyToggle.dataset.replies;
+        if (state.expandedReplies.has(id)) state.expandedReplies.delete(id);
+        else state.expandedReplies.add(id);
+        render();
+        return;
+      }
+
+      if (e.target.closest("#togglePacerBtn")) {
+        if (state.breathingActive) {
+          stopBreathing();
+          render();
+        } else {
+          state.breathingActive = true;
+          state.breathingPhaseIdx = 0;
+          state.breathingSecond = 4;
+          render();
+          state.breathingTimer = setInterval(() => {
+            state.breathingSecond -= 1;
+            if (state.breathingSecond <= 0) {
+              state.breathingSecond = 4;
+              state.breathingPhaseIdx = (state.breathingPhaseIdx + 1) % 4;
+            }
+            const ring = document.getElementById("pacerRing");
+            const phaseEl = document.getElementById("pacerPhase");
+            const countEl = document.getElementById("pacerCount");
+            if (ring && phaseEl && countEl) {
+              const phases = ["Inhale", "Hold", "Exhale", "Hold"];
+              phaseEl.textContent = phases[state.breathingPhaseIdx];
+              countEl.textContent = String(state.breathingSecond);
+              ring.classList.toggle("expand", state.breathingPhaseIdx === 0 || state.breathingPhaseIdx === 1);
+              ring.classList.toggle("contract", state.breathingPhaseIdx === 2 || state.breathingPhaseIdx === 3);
+            }
+          }, 1000);
+        }
+      }
+    });
+
+    window.addEventListener("popstate", () => {
+      if (location.hash === "#demo") {
+        state.inDemo = true;
+        landingView.classList.add("hidden");
+        demoView.classList.remove("hidden");
+        render();
+      } else {
+        stopBreathing();
+        state.inDemo = false;
+        demoView.classList.add("hidden");
+        landingView.classList.remove("hidden");
+      }
+    });
+
+    if (location.hash === "#demo") {
+      openDemo("today");
+    }
+  </script>
+</body>
+</html>
