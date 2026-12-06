@@ -13,11 +13,14 @@
     <string name="biometric_unlock_cta">Unlock with Fingerprint or Face</string>
     <string name="biometric_unlock_pin_cta">Unlock with Device PIN</string>
     <string name="biometric_lock_now">Lock</string>
-    <string name="mood_trends_title">Mood Trends</string>
-    <string name="mood_trends_subtitle">Daily averages &amp; patterns over time</string>
+    <string name="mood_trends_title">Mood &amp; Sleep Rhythm</string>
+    <string name="mood_trends_subtitle">Daily averages, sleep rhythm &amp; readable trend summary</string>
     <string name="mood_trends_past_week">Past Week</string>
     <string name="mood_trends_past_month">Past Month</string>
     <string name="mood_trends_tap_hint">Tap or slide along the chart to inspect any day</string>
+    <string name="mood_trends_text_summary_title">Chart Text Summary</string>
+    <string name="mood_trends_show_daily_breakdown">Show daily values</string>
+    <string name="mood_trends_hide_daily_breakdown">Hide daily values</string>
     <string name="mood_trends_empty_week">No mood check-ins logged in the past 7 days yet. Log a check-in above to see your weekly trend.</string>
     <string name="mood_trends_empty_month">No mood check-ins logged in the past 30 days yet. Start tracking to uncover your monthly rhythm.</string>
     <string name="clinical_reports_title">Clinician Progress Reports</string>
@@ -78,7 +81,7 @@
 
     <!-- Low-Mood & "I Feel Unsafe" Safety Pathway -->
     <string name="safety_feel_unsafe_cta">I feel unsafe — Get guided support</string>
-    <string name="safety_low_mood_notice">Logging a 1 (Struggling) will automatically open calm, step-by-step safety support.</string>
+    <string name="safety_low_mood_notice">Logging a 1 (Very Low / Struggling) will automatically open calm, step-by-step safety support.</string>
     <string name="safety_low_mood_open_now">Open support now</string>
     <string name="safety_pathway_title">You don\'t have to carry this alone</string>
     <string name="safety_pathway_subtitle_low_mood">You logged a very tough moment (1/5). Take this one calm step at a time — jump to any step or reach 988 anytime.</string>
@@ -133,10 +136,20 @@
     <string name="safety_plan_environment_hint">Steps to keep my surroundings calm, low-stress, and safe</string>
     <string name="safety_plan_empty_prompt">Tap Edit Safety Plan to add your personal reminders.</string>
 
-    <!-- Mood Accessibility Labels -->
-    <string name="mood_a11y_1">Mood 1 of 5: Struggling. Very difficult moment; saving opens guided safety support.</string>
+    <!-- Mood Scale Word & Accessibility Labels -->
+    <string name="mood_scale_1_short">Very Low</string>
+    <string name="mood_scale_1_sub">Struggling</string>
+    <string name="mood_scale_2_short">Low</string>
+    <string name="mood_scale_2_sub">Drained</string>
+    <string name="mood_scale_3_short">Okay</string>
+    <string name="mood_scale_3_sub">Neutral</string>
+    <string name="mood_scale_4_short">Good</string>
+    <string name="mood_scale_4_sub">Grounded</string>
+    <string name="mood_scale_5_short">Steady</string>
+    <string name="mood_scale_5_sub">Very Good</string>
+    <string name="mood_a11y_1">Mood 1 of 5: Very Low, Struggling. Very difficult moment; saving opens guided safety support.</string>
     <string name="mood_a11y_2">Mood 2 of 5: Low. Heavy or drained.</string>
-    <string name="mood_a11y_3">Mood 3 of 5: Steady. Balanced or neutral.</string>
+    <string name="mood_a11y_3">Mood 3 of 5: Okay, Neutral. Balanced or even.</string>
     <string name="mood_a11y_4">Mood 4 of 5: Good. Positive and grounded.</string>
-    <string name="mood_a11y_5">Mood 5 of 5: Peaceful. Calm and restored.</string>
+    <string name="mood_a11y_5">Mood 5 of 5: Steady, Very Good. Calm and restored.</string>
 </resources>

@@ -74,18 +74,22 @@
       cursor: pointer;
     }
 
+    .hidden,
+    #landingView.hidden,
+    #demoView.hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
     /* ==================== LANDING VIEW ==================== */
     #landingView {
+      position: relative;
+      z-index: 1;
       min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 24px 18px;
-    }
-
-    #landingView.hidden,
-    #demoView.hidden {
-      display: none !important;
     }
 
     .landing-card {
@@ -421,8 +425,10 @@
       flex-shrink: 0;
     }
 
-    .bottom-nav.hidden {
-      display: none;
+    .bottom-nav.hidden,
+    .preview-banner.hidden,
+    .chat-composer.hidden {
+      display: none !important;
     }
 
     .nav-item {
@@ -1099,6 +1105,12 @@
       z-index: 950;
     }
 
+    #safetyModal.hidden,
+    .safety-modal-backdrop.hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
     .safety-modal-card {
       width: 100%;
       max-width: 440px;
@@ -1601,24 +1613,34 @@
     }
 
     function openDemo(route = "today") {
+      closeSafetyPathway();
       state.inDemo = true;
       state.route = route;
       if (TOP_TABS.has(route)) state.previousTab = route;
       landingView.classList.add("hidden");
       demoView.classList.remove("hidden");
       if (location.hash !== "#demo") {
-        history.pushState({ demo: true }, "", "#demo");
+        try {
+          history.pushState({ demo: true }, "", "#demo");
+        } catch (_) {
+          // Ignore History API restrictions in sandboxed preview frames
+        }
       }
       render();
     }
 
     function openLanding() {
       stopBreathing();
+      closeSafetyPathway();
       state.inDemo = false;
       demoView.classList.add("hidden");
       landingView.classList.remove("hidden");
       if (location.hash === "#demo") {
-        history.pushState({ demo: false }, "", "#overview");
+        try {
+          history.pushState({ demo: false }, "", "#overview");
+        } catch (_) {
+          // Ignore History API restrictions in sandboxed preview frames
+        }
       }
     }
 
@@ -1635,6 +1657,7 @@
 
     // ==================== SVG MOOD CHART ====================
     function renderMoodChartSvg(points) {
+      if (!Array.isArray(points) || points.length === 0) return "";
       const w = 360;
       const h = 132;
       const padL = 24;
@@ -2260,23 +2283,23 @@
     }
 
     function renderSafetyPlanBlocks() {
-      const sp = DATA.safetyPlan;
+      const sp = (DATA && DATA.safetyPlan) || {};
       return `
         <div class="safety-plan-block">
           <strong>My warning signs</strong>
-          <p>${sp.warningSigns}</p>
+          <p>${sp.warningSigns || "Not set yet."}</p>
         </div>
         <div class="safety-plan-block">
           <strong>Things that help me feel safe</strong>
-          <p>${sp.calmingSteps}</p>
+          <p>${sp.calmingSteps || "Not set yet."}</p>
         </div>
         <div class="safety-plan-block">
           <strong>Places &amp; people that distract me</strong>
-          <p>${sp.distractions}</p>
+          <p>${sp.distractions || "Not set yet."}</p>
         </div>
         <div class="safety-plan-block">
           <strong>Safe environment reminders</strong>
-          <p>${sp.environmentReminders}</p>
+          <p>${sp.environmentReminders || "Not set yet."}</p>
         </div>
       `;
     }
@@ -2763,6 +2786,8 @@
         landingView.classList.remove("hidden");
       }
     });
+
+    closeSafetyPathway();
 
     if (location.hash === "#demo") {
       openDemo("today");

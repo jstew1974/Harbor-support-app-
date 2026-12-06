@@ -17,7 +17,7 @@ class MainActivity : FragmentActivity() {
         configureAppCheck(this, intent)
 
         // Ensure medication reminder notification channel exists
-        MedicationReminderWorker.ensureNotificationChannel(this)
+        runCatching { MedicationReminderWorker.ensureNotificationChannel(this) }
 
         val initialTab = intent?.getStringExtra(MedicationReminderWorker.EXTRA_OPEN_TAB)
 

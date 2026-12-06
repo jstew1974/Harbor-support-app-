@@ -382,13 +382,16 @@ fun MoodTrendsVisualization(
             )
 
             val bottomSpacing = if (selectedRange == MoodTrendRange.PAST_WEEK) 1 else 6
+            val lineProvider = remember(showEnergySeries, moodLine, energyLine) {
+                LineCartesianLayer.LineProvider.series(
+                    if (showEnergySeries) listOf(moodLine, energyLine) else listOf(moodLine)
+                )
+            }
 
             CartesianChartHost(
                 chart = rememberCartesianChart(
                     rememberLineCartesianLayer(
-                        lineProvider = LineCartesianLayer.LineProvider.series(
-                            if (showEnergySeries) listOf(moodLine, energyLine) else listOf(moodLine)
-                        ),
+                        lineProvider = lineProvider,
                         rangeProvider = rangeProvider
                     ),
                     startAxis = VerticalAxis.rememberStart(
