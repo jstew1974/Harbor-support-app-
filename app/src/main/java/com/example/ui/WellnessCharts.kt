@@ -25,6 +25,8 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Mood
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +38,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +55,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -97,11 +102,11 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private fun moodDescriptor(score: Double): String = when {
-    score < 1.5 -> "Struggling"
+    score < 1.5 -> "Very Low / Struggling"
     score < 2.5 -> "Low"
-    score < 3.5 -> "Steady"
+    score < 3.5 -> "Okay / Neutral"
     score < 4.5 -> "Good"
-    else -> "Peaceful"
+    else -> "Steady / Very Good"
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -121,8 +126,10 @@ fun MoodTrendsVisualization(
             nowMillis = nowMillis
         )
     }
+    val accessibleSummary = remember(summary) { summary.accessibleTextSummary() }
 
     var showEnergySeries by remember { mutableStateOf(true) }
+    var showDailyBreakdown by remember(selectedRange) { mutableStateOf(false) }
     var inspectedPoint by remember(selectedRange, entries) {
         mutableStateOf(summary.dailyPoints.lastOrNull())
     }
@@ -419,6 +426,9 @@ fun MoodTrendsVisualization(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(212.dp)
+                    .semantics {
+                        contentDescription = "Mood and sleep rhythm chart. $accessibleSummary"
+                    }
                     .testTag("mood_vico_chart")
             )
         }
@@ -430,6 +440,15 @@ fun MoodTrendsVisualization(
             color = labelColor
         )
 
+        // Concise, always-readable text alternative & toggleable daily breakdown for screen readers and non-visual scanning
+        Spacer(modifier = Modifier.height(10.dp))
+        ChartTextSummaryCard(
+            accessibleSummary = accessibleSummary,
+            dailyPoints = summary.dailyPoints,
+            expanded = showDailyBreakdown,
+            onToggleExpanded = { showDailyBreakdown = !showDailyBreakdown }
+        )
+
         // Selected Day Interactive Inspector Card
         inspectedPoint?.let { point ->
             Spacer(modifier = Modifier.height(10.dp))
@@ -439,6 +458,96 @@ fun MoodTrendsVisualization(
         // Mood Distribution Bar (Scores 1..5)
         Spacer(modifier = Modifier.height(12.dp))
         MoodDistributionBar(summary = summary)
+    }
+}
+
+@Composable
+private fun ChartTextSummaryCard(
+    accessibleSummary: String,
+    dailyPoints: List<DailyMoodPoint>,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("mood_chart_text_summary")
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.mood_trends_text_summary_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (dailyPoints.isNotEmpty()) {
+                    TextButton(
+                        onClick = onToggleExpanded,
+                        modifier = Modifier.testTag("toggle_chart_daily_breakdown")
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (expanded) R.string.mood_trends_hide_daily_breakdown
+                                else R.string.mood_trends_show_daily_breakdown
+                            ),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+            Text(
+                text = accessibleSummary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (expanded && dailyPoints.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.testTag("chart_daily_breakdown_list")
+                ) {
+                    dailyPoints.reversed().forEach { pt ->
+                        val moodFmt = String.format(Locale.US, "%.1f", pt.avgMood)
+                        val sleepFmt = String.format(Locale.US, "%.1f", pt.avgSleepHours)
+                        val descriptor = moodDescriptor(pt.avgMood)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = "${pt.fullDateLabel}: mood $moodFmt out of 5, $descriptor, sleep $sleepFmt hours."
+                                },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = pt.fullDateLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Mood $moodFmt/5 ($descriptor) • Sleep ${sleepFmt}h",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -653,7 +762,19 @@ private fun MoodDistributionBar(summary: MoodTrendSummary) {
     val total = summary.totalCheckIns
     if (total <= 0) return
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val lowCount = (summary.moodDistribution[1] ?: 0) + (summary.moodDistribution[2] ?: 0)
+    val okayCount = summary.moodDistribution[3] ?: 0
+    val goodCount = (summary.moodDistribution[4] ?: 0) + (summary.moodDistribution[5] ?: 0)
+    val barSummary = "Mood balance for ${summary.range.label} across $total check-ins: " +
+        "$lowCount very low or low, $okayCount okay or neutral, $goodCount good or steady."
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = barSummary
+            }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -697,17 +818,17 @@ private fun MoodDistributionBar(summary: MoodTrendSummary) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Low (1–2): ${(summary.moodDistribution[1] ?: 0) + (summary.moodDistribution[2] ?: 0)}",
+                text = "Low (1–2): $lowCount",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Steady (3): ${summary.moodDistribution[3] ?: 0}",
+                text = "Okay (3): $okayCount",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Good–Peaceful (4–5): ${(summary.moodDistribution[4] ?: 0) + (summary.moodDistribution[5] ?: 0)}",
+                text = "Good–Steady (4–5): $goodCount",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -807,8 +928,18 @@ fun AdherenceRingChart(
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val activeColor = MaterialTheme.colorScheme.primary
 
+    val ringDescription = if (totalCount > 0) {
+        "Medication adherence chart: $pct percent, $takenCount of $totalCount logged doses taken."
+    } else {
+        "Medication adherence chart: no doses logged yet."
+    }
+
     Box(
-        modifier = modifier.size(88.dp),
+        modifier = modifier
+            .size(88.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = ringDescription
+            },
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
