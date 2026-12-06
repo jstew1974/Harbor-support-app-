@@ -1,5 +1,7 @@
 package com.example.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -139,37 +141,38 @@ private val topDestinations = listOf(
 @Composable
 fun AppNavigation(
     initialTab: String? = null,
-    auth: FirebaseAuth? = null
+    auth: FirebaseAuth = Firebase.auth
 ) {
-    var hasLaunchedPartnerDemo by rememberSaveable { mutableStateOf(false) }
-
-    if (ReviewModeConfig.PARTNER_READ_ONLY_MODE) {
-        if (!hasLaunchedPartnerDemo) {
-            PartnerLandingScreen(
-                onLaunchDemo = { hasLaunchedPartnerDemo = true }
-            )
-        } else {
-            key("partner_preview_${ReviewModeConfig.REVIEW_USER_ID}") {
-                HarborAuthenticatedShell(
-                    currentUserId = ReviewModeConfig.REVIEW_USER_ID,
-                    initialTab = initialTab,
-                    isReviewMode = true,
-                    isReadOnlyPreview = true,
-                    onExitReviewMode = { hasLaunchedPartnerDemo = false }
-                )
-            }
-        }
-        return
-    }
-
-    val resolvedAuth = remember(auth) { auth ?: Firebase.auth }
-    val authFlow = remember(resolvedAuth) { resolvedAuth.authStateFlow() }
-    val currentUser by authFlow
-        .collectAsStateWithLifecycle(initialValue = resolvedAuth.currentUser)
+    val currentUser by auth.authStateFlow()
+        .collectAsStateWithLifecycle(initialValue = auth.currentUser)
     var isReviewMode by rememberSaveable { mutableStateOf(false) }
+    var hasLaunchedPartnerDemo by rememberSaveable { mutableStateOf(false) }
 
     val user = currentUser
     when {
+        ReviewModeConfig.PARTNER_READ_ONLY_MODE -> {
+            Crossfade(
+                targetState = hasLaunchedPartnerDemo,
+                animationSpec = tween(durationMillis = 240),
+                label = "partner_landing_transition"
+            ) { launched ->
+                if (!launched) {
+                    PartnerLandingScreen(
+                        onLaunchDemo = { hasLaunchedPartnerDemo = true }
+                    )
+                } else {
+                    key("partner_preview_${ReviewModeConfig.REVIEW_USER_ID}") {
+                        HarborAuthenticatedShell(
+                            currentUserId = ReviewModeConfig.REVIEW_USER_ID,
+                            initialTab = initialTab,
+                            isReviewMode = true,
+                            isReadOnlyPreview = true,
+                            onExitReviewMode = { hasLaunchedPartnerDemo = false }
+                        )
+                    }
+                }
+            }
+        }
         user != null -> {
             key("auth_${user.uid}") {
                 HarborAuthenticatedShell(
@@ -216,9 +219,7 @@ private fun HarborAuthenticatedShell(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context, isReviewMode) {
-        if (isReviewMode) null else CredentialManager.create(context)
-    }
+    val credentialManager = remember(context) { CredentialManager.create(context) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val viewModel: HarborViewModel = viewModel(
@@ -359,7 +360,7 @@ private fun HarborAuthenticatedShell(
                                     onClick = {
                                         if (isReviewMode) {
                                             onExitReviewMode()
-                                        } else if (credentialManager != null) {
+                                        } else {
                                             signOut(credentialManager, scope)
                                         }
                                     },
