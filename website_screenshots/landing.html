@@ -1546,7 +1546,9 @@
       safetyTrigger: "manual",
       safetyTimerRunning: false,
       safetySecondsLeft: 60,
-      safetyTimerId: null
+      safetyTimerId: null,
+      safetyFollowUp: null,
+      safetyKeep988: false
     };
 
     const TOP_TABS = new Set(["today", "journal", "meds", "care", "community"]);
@@ -1585,6 +1587,8 @@
       state.safetyTrigger = trigger;
       state.safetyStep = 1;
       state.safetySecondsLeft = 60;
+      state.safetyFollowUp = null;
+      state.safetyKeep988 = false;
       state.safetyOpen = true;
       renderSafetyModal();
     }
@@ -2320,6 +2324,11 @@
         stepBody = `
           <div class="card-label" style="color:#BA3B3B;">Step 2 &bull; 988 &amp; 24/7 Crisis Resources</div>
           <p class="muted-sm">Free, confidential support is available 24/7 by phone or text. You do not need to wait for an extreme emergency.</p>
+          ${state.safetyKeep988 ? `
+            <div class="card-container" style="padding:11px 12px;font-size:12.5px;">
+              988 stays open right here for you. Take all the time you need to call or text a trained counselor.
+            </div>
+          ` : ""}
           <div class="card-crisis" style="padding:14px;gap:8px;">
             <button type="button" class="btn-crisis btn-locked" data-locked="true" style="width:100%;min-height:48px;">Call 988 &mdash; Suicide &amp; Crisis Lifeline</button>
             <button type="button" class="btn-tonal btn-locked" data-locked="true" style="width:100%;min-height:46px;">Text 988 &mdash; Suicide &amp; Crisis Lifeline</button>
@@ -2335,9 +2344,10 @@
         `;
       } else {
         stepBody = `
-          <div class="card-label" style="color:var(--primary);">Step 4 &bull; Trusted People &amp; Next Steps</div>
-          <p class="muted-sm">Reaching out to someone you trust &mdash; even with a brief text &mdash; can help break isolation.</p>
-          <div class="card-soft" style="padding:13px;">
+          <div class="card-label" style="color:var(--primary);">Step 4 &bull; Trusted Contact &amp; Follow-Up Check-In</div>
+          <p class="muted-sm">Reaching out to someone you trust is completely optional &mdash; even one short text can help break isolation.</p>
+          <div class="card-soft" style="padding:13px;gap:8px;">
+            <span class="card-label" style="color:var(--primary);">Optional &bull; 1-Tap Pre-Filled Text</span>
             <div class="card-header">
               <div>
                 <strong style="font-size:14.5px;">Jordan Rivera</strong>
@@ -2345,11 +2355,32 @@
               </div>
               <span class="chip chip-pine">Primary</span>
             </div>
-            <div class="btn-row" style="margin-top:4px;">
-              <button type="button" class="btn-primary btn-locked" data-locked="true" style="flex:1;min-height:44px;font-size:12.5px;">Call</button>
-              <button type="button" class="btn-outline btn-locked" data-locked="true" style="flex:1;min-height:44px;font-size:12.5px;">Send Text</button>
+            <div class="safety-plan-block" style="background:#FFFFFF;">
+              <p style="font-style:italic;color:var(--muted);">&ldquo;I'm having a really hard moment and could use some support&rdquo;</p>
             </div>
+            <button type="button" class="btn-primary btn-locked" data-locked="true" style="width:100%;min-height:46px;font-size:13px;">Send Pre-Filled Text to Jordan Rivera</button>
+            <button type="button" class="btn-outline btn-locked" data-locked="true" style="width:100%;min-height:44px;font-size:12.5px;">Call Jordan Rivera</button>
           </div>
+
+          <div class="card-container" style="padding:14px;gap:8px;">
+            <strong style="font-size:14.5px;color:var(--on-primary-container);">Are you feeling any steadier right now?</strong>
+            <p style="font-size:12.5px;opacity:0.9;">There is no right answer &mdash; choose whatever feels most supportive next.</p>
+            <button type="button" class="btn-primary" data-safety-followup="steadier" style="width:100%;min-height:44px;font-size:13px;">Yes, a little</button>
+            <button type="button" class="btn-crisis" data-safety-followup="keep_988" style="width:100%;min-height:44px;font-size:13px;">Still struggling &mdash; keep 988 open</button>
+            <button type="button" class="btn-tonal" data-safety-followup="reach_out" style="width:100%;min-height:44px;font-size:13px;">Reach out to my trusted contact</button>
+            ${state.safetyFollowUp === "steadier" ? `
+              <div class="safety-plan-block" style="background:#FFFFFF;margin-top:2px;">
+                <p>I'm glad things feel even a little steadier. Take your next moments gently &mdash; Harbor and 988 are always right here whenever you need them.</p>
+                <button type="button" class="btn-outline" data-close-safety="true" style="margin-top:6px;min-height:40px;font-size:12.5px;">Return to Harbor</button>
+              </div>
+            ` : ""}
+            ${state.safetyFollowUp === "reach_out" ? `
+              <div class="safety-plan-block" style="background:#FFFFFF;margin-top:2px;">
+                <p>Pre-filled text ready for <strong>Jordan Rivera</strong>: &ldquo;I'm having a really hard moment and could use some support&rdquo;. (SMS sending is paused in web preview.)</p>
+              </div>
+            ` : ""}
+          </div>
+
           <button type="button" class="btn-outline" data-safety-open-sos="true" style="width:100%;min-height:46px;font-size:13px;">Open Full SOS &amp; Safety Plan</button>
         `;
       }
@@ -2583,6 +2614,20 @@
       if (e.target.closest("[data-safety-open-sos]")) {
         closeSafetyPathway();
         navigate("emergency");
+        return;
+      }
+
+      const followUpBtn = e.target.closest("[data-safety-followup]");
+      if (followUpBtn) {
+        const choice = followUpBtn.dataset.safetyFollowup;
+        state.safetyFollowUp = choice;
+        if (choice === "keep_988") {
+          state.safetyKeep988 = true;
+          state.safetyStep = 2;
+        } else if (choice === "steadier") {
+          state.safetyKeep988 = false;
+        }
+        renderSafetyModal();
         return;
       }
 

@@ -120,6 +120,9 @@ internal fun launchSmsSafely(context: Context, number: String, body: String = ""
     }
 }
 
+internal const val TRUSTED_CONTACT_PREFILLED_SMS =
+    "I'm having a really hard moment and could use some support"
+
 @Composable
 fun SafetyPathwayDialog(
     trigger: String,
@@ -135,6 +138,8 @@ fun SafetyPathwayDialog(
     val context = LocalContext.current
     var currentStep by rememberSaveable { mutableIntStateOf(1) }
     var showEditSafetyPlanDialog by remember { mutableStateOf(false) }
+    var keep988Pinned by rememberSaveable { mutableStateOf(false) }
+    var followUpSelection by rememberSaveable { mutableStateOf<String?>(null) }
 
     // 60-second Box Breathing inline state (Step 1)
     var isBreathingRunning by remember { mutableStateOf(false) }
@@ -311,6 +316,7 @@ fun SafetyPathwayDialog(
                         )
 
                         2 -> SafetyPathwayStep2CrisisResources(
+                            showPinnedReassurance = keep988Pinned,
                             onCall988 = {
                                 if (isReadOnlyPreview) onReadOnlyBlocked()
                                 else launchDialerSafely(context, "988")
@@ -354,17 +360,40 @@ fun SafetyPathwayDialog(
 
                         else -> SafetyPathwayStep4ReachOut(
                             contacts = contacts,
+                            followUpSelection = followUpSelection,
                             onCallContact = { phone ->
                                 if (isReadOnlyPreview) onReadOnlyBlocked()
                                 else launchDialerSafely(context, phone)
                             },
-                            onTextContact = { phone ->
+                            onSendPreFilledText = { phone ->
                                 if (isReadOnlyPreview) onReadOnlyBlocked()
                                 else launchSmsSafely(
                                     context,
                                     phone,
-                                    "Hi, I'm having a hard moment right now and could really use some support or company."
+                                    TRUSTED_CONTACT_PREFILLED_SMS
                                 )
+                            },
+                            onSelectSteadier = {
+                                keep988Pinned = false
+                                followUpSelection = "steadier"
+                            },
+                            onSelectKeep988Open = {
+                                keep988Pinned = true
+                                followUpSelection = "keep_988"
+                                currentStep = 2
+                            },
+                            onSelectReachOutTrusted = { primaryContact ->
+                                followUpSelection = "reach_out"
+                                if (primaryContact != null) {
+                                    if (isReadOnlyPreview) onReadOnlyBlocked()
+                                    else launchSmsSafely(
+                                        context,
+                                        primaryContact.phoneNumber,
+                                        TRUSTED_CONTACT_PREFILLED_SMS
+                                    )
+                                } else {
+                                    onOpenEmergencyScreen()
+                                }
                             },
                             onOpenEmergencyScreen = onOpenEmergencyScreen,
                             onDismiss = onDismiss
@@ -638,6 +667,7 @@ private fun SafetyPathwayStep1Grounding(
 
 @Composable
 private fun SafetyPathwayStep2CrisisResources(
+    showPinnedReassurance: Boolean = false,
     onCall988: () -> Unit,
     onText988: () -> Unit,
     onText741741: () -> Unit,
@@ -655,6 +685,23 @@ private fun SafetyPathwayStep2CrisisResources(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (showPinnedReassurance) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("safety_988_pinned_banner"),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Text(
+                    text = stringResource(R.string.safety_followup_988_pinned_banner),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -726,12 +773,23 @@ private fun SafetyPathwayStep2CrisisResources(
 @Composable
 private fun SafetyPathwayStep4ReachOut(
     contacts: List<EmergencyContact>,
+    followUpSelection: String?,
     onCallContact: (String) -> Unit,
-    onTextContact: (String) -> Unit,
+    onSendPreFilledText: (String) -> Unit,
+    onSelectSteadier: () -> Unit,
+    onSelectKeep988Open: () -> Unit,
+    onSelectReachOutTrusted: (EmergencyContact?) -> Unit,
     onOpenEmergencyScreen: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val primaryContact = remember(contacts) {
+        contacts.firstOrNull { it.primaryContact } ?: contacts.firstOrNull()
+    }
+    val secondaryContacts = remember(contacts, primaryContact) {
+        contacts.filterNot { it.id == primaryContact?.id }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = stringResource(R.string.safety_pathway_step4_title),
             style = MaterialTheme.typography.titleSmall,
@@ -744,68 +802,165 @@ private fun SafetyPathwayStep4ReachOut(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        if (contacts.isEmpty()) {
+        // Optional 1-Tap Pre-Filled Trusted-Contact Text Card
+        if (primaryContact == null) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "No trusted contacts saved yet.",
+                        text = stringResource(R.string.safety_trusted_optional_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "No trusted contact saved yet.",
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = "You can add a trusted friend, family member, or care provider anytime inside Emergency Support & Safety Plan.",
+                        text = "Add a trusted friend, family member, or care provider to send a pre-filled support text in one tap.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    OutlinedButton(
+                        onClick = onOpenEmergencyScreen,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("safety_add_trusted_contact_button")
+                    ) {
+                        Icon(Icons.Filled.People, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Add a Trusted Contact")
+                    }
                 }
             }
         } else {
-            contacts.forEach { contact ->
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("safety_primary_trusted_contact_card"),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.safety_trusted_optional_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.People,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column {
+                            Text(
+                                text = primaryContact.name + if (primaryContact.primaryContact) " (Primary)" else "",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "${primaryContact.relationship} • ${primaryContact.phoneNumber}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    // Pre-filled message preview
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Text(
+                            text = "\"${stringResource(R.string.safety_trusted_prefilled_sms)}\"",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+
+                    Button(
+                        onClick = { onSendPreFilledText(primaryContact.phoneNumber) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 50.dp)
+                            .testTag("safety_prefilled_text_primary_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Message,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.safety_trusted_send_prefilled_cta, primaryContact.name))
+                    }
+
+                    OutlinedButton(
+                        onClick = { onCallContact(primaryContact.phoneNumber) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("safety_contact_call_${primaryContact.id}")
+                    ) {
+                        Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Call ${primaryContact.name}")
+                    }
+                }
+            }
+
+            secondaryContacts.forEach { contact ->
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.People,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Column {
-                                Text(
-                                    text = contact.name,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = "${contact.relationship} • ${contact.phoneNumber}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
+                        Text(
+                            text = "${contact.name} • ${contact.relationship}",
+                            style = MaterialTheme.typography.titleSmall
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Button(
+                            FilledTonalButton(
+                                onClick = { onSendPreFilledText(contact.phoneNumber) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("safety_contact_text_${contact.id}")
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Pre-Filled Text")
+                            }
+                            OutlinedButton(
                                 onClick = { onCallContact(contact.phoneNumber) },
                                 modifier = Modifier
                                     .weight(1f)
@@ -816,18 +971,117 @@ private fun SafetyPathwayStep4ReachOut(
                                 Spacer(Modifier.width(6.dp))
                                 Text("Call")
                             }
-                            FilledTonalButton(
-                                onClick = { onTextContact(contact.phoneNumber) },
+                        }
+                    }
+                }
+            }
+        }
+
+        // Gentle Follow-Up Check-In Prompt
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("safety_followup_checkin_card"),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.safety_followup_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    text = stringResource(R.string.safety_followup_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+
+                Button(
+                    onClick = onSelectSteadier,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("safety_followup_steadier_button")
+                ) {
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.safety_followup_yes))
+                }
+
+                Button(
+                    onClick = onSelectKeep988Open,
+                    colors = ButtonDefaults.buttonColors(containerColor = CrisisCoral),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("safety_followup_keep_988_button")
+                ) {
+                    Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.safety_followup_still_struggling))
+                }
+
+                FilledTonalButton(
+                    onClick = { onSelectReachOutTrusted(primaryContact) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("safety_followup_trusted_contact_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.safety_followup_reach_out))
+                }
+
+                if (followUpSelection == "steadier") {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("safety_followup_steadier_response"),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.safety_followup_yes_response),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            TextButton(
+                                onClick = onDismiss,
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .align(Alignment.End)
                                     .heightIn(min = 48.dp)
-                                    .testTag("safety_contact_text_${contact.id}")
+                                    .testTag("safety_followup_return_button")
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Send Text")
+                                Text(stringResource(R.string.safety_followup_return_cta))
                             }
                         }
+                    }
+                } else if (followUpSelection == "reach_out" && primaryContact != null) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("safety_followup_reach_out_response"),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Text(
+                            text = "Opening your pre-filled text to ${primaryContact.name}. You don't have to explain everything — sending one message is enough.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(12.dp)
+                        )
                     }
                 }
             }

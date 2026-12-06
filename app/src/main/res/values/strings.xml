@@ -103,8 +103,19 @@
     <string name="safety_pathway_call_911">Call 911 — Immediate Emergency</string>
     <string name="safety_pathway_step3_title">Step 3 • My Personal Safety Plan</string>
     <string name="safety_pathway_step3_body">Your own reminders for what helps steady you when things feel overwhelming.</string>
-    <string name="safety_pathway_step4_title">Step 4 • Trusted People &amp; Next Steps</string>
-    <string name="safety_pathway_step4_body">Reaching out to someone you trust — even with a short text — can help break isolation.</string>
+    <string name="safety_pathway_step4_title">Step 4 • Trusted Contact &amp; Follow-Up Check-In</string>
+    <string name="safety_pathway_step4_body">Reaching out to someone you trust is completely optional — even one short text can help break isolation.</string>
+    <string name="safety_trusted_optional_label">Optional • 1-Tap Pre-Filled Text</string>
+    <string name="safety_trusted_prefilled_sms">I\'m having a really hard moment and could use some support</string>
+    <string name="safety_trusted_send_prefilled_cta">Send Pre-Filled Text to %1$s</string>
+    <string name="safety_followup_title">Are you feeling any steadier right now?</string>
+    <string name="safety_followup_subtitle">There is no right answer — choose whatever feels most supportive next.</string>
+    <string name="safety_followup_yes">Yes, a little</string>
+    <string name="safety_followup_still_struggling">Still struggling — keep 988 open</string>
+    <string name="safety_followup_reach_out">Reach out to my trusted contact</string>
+    <string name="safety_followup_yes_response">I\'m glad things feel even a little steadier. Take your next moments gently — Harbor and 988 are always right here whenever you need them.</string>
+    <string name="safety_followup_988_pinned_banner">988 stays open right here for you. Take all the time you need to call or text a trained counselor.</string>
+    <string name="safety_followup_return_cta">Return to Harbor</string>
     <string name="safety_pathway_open_sos_screen">Open Full SOS &amp; Safety Plan</string>
     <string name="safety_pathway_done_cta">I\'m feeling a little steadier</string>
 
