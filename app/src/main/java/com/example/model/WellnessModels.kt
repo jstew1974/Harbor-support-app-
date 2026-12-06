@@ -18,6 +18,10 @@ data class UserProfile(
     val blockedAliases: List<String> = emptyList(),
     val aiName: String = "Harbor",
     val interactionStyle: String = AiInteractionStyle.EMPATHETIC.apiValue,
+    val safetyWarningSigns: String = "",
+    val safetyCalmingSteps: String = "",
+    val safetyDistractions: String = "",
+    val safetyEnvironmentReminders: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
@@ -26,6 +30,12 @@ data class UserProfile(
 
     fun resolvedAiName(): String =
         aiName.trim().takeIf { it.length in 2..24 } ?: "Harbor"
+
+    fun hasPersonalSafetyPlan(): Boolean =
+        safetyWarningSigns.isNotBlank() ||
+            safetyCalmingSteps.isNotBlank() ||
+            safetyDistractions.isNotBlank() ||
+            safetyEnvironmentReminders.isNotBlank()
 }
 
 @Keep

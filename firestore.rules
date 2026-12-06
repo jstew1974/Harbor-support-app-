@@ -43,7 +43,11 @@ service cloud.firestore {
              data.blockedAliases.size() <= 50 &&
              (data.blockedAliases.size() == 0 || data.blockedAliases[0] is string) &&
              (!('aiName' in data) || (data.aiName is string && data.aiName.size() >= 2 && data.aiName.size() <= 24)) &&
-             (!('interactionStyle' in data) || (data.interactionStyle in ['Empathetic', 'Calming', 'Direct']));
+             (!('interactionStyle' in data) || (data.interactionStyle in ['Empathetic', 'Calming', 'Direct'])) &&
+             (!('safetyWarningSigns' in data) || (data.safetyWarningSigns is string && data.safetyWarningSigns.size() <= 1000)) &&
+             (!('safetyCalmingSteps' in data) || (data.safetyCalmingSteps is string && data.safetyCalmingSteps.size() <= 1000)) &&
+             (!('safetyDistractions' in data) || (data.safetyDistractions is string && data.safetyDistractions.size() <= 1000)) &&
+             (!('safetyEnvironmentReminders' in data) || (data.safetyEnvironmentReminders is string && data.safetyEnvironmentReminders.size() <= 1000));
     }
 
     function isValidMoodEntry(data) {
@@ -225,7 +229,7 @@ service cloud.firestore {
                        isValidId(userId) &&
                        isValidUserProfile(incoming()) &&
                        incoming().keys().hasAll(['userId', 'communityAlias', 'forumReadOnly', 'hideTriggerWarnings', 'journalLockEnabled', 'blockedAliases', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'communityAlias', 'forumReadOnly', 'hideTriggerWarnings', 'journalLockEnabled', 'blockedAliases', 'aiName', 'interactionStyle', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'communityAlias', 'forumReadOnly', 'hideTriggerWarnings', 'journalLockEnabled', 'blockedAliases', 'aiName', 'interactionStyle', 'safetyWarningSigns', 'safetyCalmingSteps', 'safetyDistractions', 'safetyEnvironmentReminders', 'createdAt', 'updatedAt']) &&
                        isValidTimestamp(incoming().createdAt) &&
                        isValidTimestamp(incoming().updatedAt);
       allow update: if isOwner(userId) &&
@@ -234,7 +238,7 @@ service cloud.firestore {
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        isValidTimestamp(incoming().updatedAt) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['communityAlias', 'forumReadOnly', 'hideTriggerWarnings', 'journalLockEnabled', 'blockedAliases', 'aiName', 'interactionStyle', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['communityAlias', 'forumReadOnly', 'hideTriggerWarnings', 'journalLockEnabled', 'blockedAliases', 'aiName', 'interactionStyle', 'safetyWarningSigns', 'safetyCalmingSteps', 'safetyDistractions', 'safetyEnvironmentReminders', 'updatedAt']);
       allow delete: if isOwner(userId) && isValidId(userId);
 
       match /mood_entries/{entryId} {

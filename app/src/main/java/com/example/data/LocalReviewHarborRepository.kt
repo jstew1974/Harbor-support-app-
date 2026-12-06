@@ -68,6 +68,10 @@ class LocalReviewHarborRepository(
             hideTriggerWarnings = true,
             journalLockEnabled = true,
             blockedAliases = emptyList(),
+            safetyWarningSigns = "Tight chest, racing thoughts late at night, pulling away from texts, skipping meals.",
+            safetyCalmingSteps = "Two rounds of 4-4-4-4 box breathing, splash cool water on wrists, wrap in weighted blanket with warm tea.",
+            safetyDistractions = "Sit on the porch with music, walk to the neighborhood library, text Jordan Rivera for a quiet check-in.",
+            safetyEnvironmentReminders = "Put phone on Do Not Disturb except favorites, dim harsh lights, keep comfort items and 988 card in reach.",
             createdAt = tsAgo(28),
             updatedAt = tsAgo(0)
         )
@@ -636,6 +640,25 @@ class LocalReviewHarborRepository(
             current.copy(
                 aiName = cleanName,
                 interactionStyle = normalizedStyle,
+                updatedAt = Timestamp.now()
+            )
+        }
+        return Result.success(Unit)
+    }
+
+    override suspend fun updateSafetyPlan(
+        userId: String,
+        warningSigns: String,
+        calmingSteps: String,
+        distractions: String,
+        environmentReminders: String
+    ): Result<Unit> {
+        profileFlow.update { current ->
+            current.copy(
+                safetyWarningSigns = warningSigns.trim().take(1000),
+                safetyCalmingSteps = calmingSteps.trim().take(1000),
+                safetyDistractions = distractions.trim().take(1000),
+                safetyEnvironmentReminders = environmentReminders.trim().take(1000),
                 updatedAt = Timestamp.now()
             )
         }

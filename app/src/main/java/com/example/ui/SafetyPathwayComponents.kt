@@ -1,0 +1,1082 @@
+package com.example.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Message
+import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.HealthAndSafety
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.R
+import com.example.model.CopingSkillFilterMapper
+import com.example.model.EmergencyContact
+import com.example.model.UserProfile
+import com.example.ui.theme.CrisisCoral
+import com.example.ui.theme.CrisisCoralContainer
+import com.example.ui.theme.OnCrisisCoralContainer
+import kotlinx.coroutines.delay
+
+internal fun launchDialerSafely(context: Context, number: String) {
+    try {
+        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        // Device without telephony handler
+    }
+}
+
+internal fun launchSmsSafely(context: Context, number: String, body: String = "") {
+    try {
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).apply {
+            if (body.isNotBlank()) {
+                putExtra("sms_body", body)
+            }
+        }
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        // Device without SMS handler
+    }
+}
+
+@Composable
+fun SafetyPathwayDialog(
+    trigger: String,
+    userProfile: UserProfile?,
+    contacts: List<EmergencyContact>,
+    onLaunchGrounding: (category: String) -> Unit,
+    onUpdateSafetyPlan: (String, String, String, String) -> Unit,
+    onOpenEmergencyScreen: () -> Unit,
+    onDismiss: () -> Unit,
+    isReadOnlyPreview: Boolean = false,
+    onReadOnlyBlocked: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    var currentStep by rememberSaveable { mutableIntStateOf(1) }
+    var showEditSafetyPlanDialog by remember { mutableStateOf(false) }
+
+    // 60-second Box Breathing inline state (Step 1)
+    var isBreathingRunning by remember { mutableStateOf(false) }
+    var remainingSeconds by remember { mutableIntStateOf(60) }
+
+    LaunchedEffect(isBreathingRunning, remainingSeconds) {
+        if (isBreathingRunning && remainingSeconds > 0) {
+            delay(1000L)
+            remainingSeconds -= 1
+            if (remainingSeconds == 0) {
+                isBreathingRunning = false
+            }
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 20.dp)
+                .widthIn(max = 600.dp)
+                .testTag("safety_pathway_dialog"),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 4.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.HealthAndSafety,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.safety_pathway_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (trigger == "low_mood") R.string.safety_pathway_subtitle_low_mood
+                                    else R.string.safety_pathway_subtitle_manual
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("safety_pathway_close_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = "Close safety support"
+                        )
+                    }
+                }
+
+                // 4-Step Non-Blocking Step Selector Pills
+                val stepLabels = listOf(
+                    1 to stringResource(R.string.safety_pathway_step1_short),
+                    2 to stringResource(R.string.safety_pathway_step2_short),
+                    3 to stringResource(R.string.safety_pathway_step3_short),
+                    4 to stringResource(R.string.safety_pathway_step4_short)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    stepLabels.forEach { (stepNum, label) ->
+                        val isSelected = currentStep == stepNum
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .semantics(mergeDescendants = true) {
+                                    role = Role.Tab
+                                    selected = isSelected
+                                    contentDescription = "Step $stepNum of 4: $label"
+                                }
+                                .clickable { currentStep = stepNum }
+                                .testTag("safety_step_tab_$stepNum"),
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(
+                                width = if (isSelected) 1.5.dp else 1.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant
+                            )
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2
+                                )
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                // Scrollable Step Content
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    when (currentStep) {
+                        1 -> SafetyPathwayStep1Grounding(
+                            isRunning = isBreathingRunning,
+                            remainingSeconds = remainingSeconds,
+                            onToggleTimer = {
+                                if (remainingSeconds == 0) {
+                                    remainingSeconds = 60
+                                    isBreathingRunning = true
+                                } else {
+                                    isBreathingRunning = !isBreathingRunning
+                                }
+                            },
+                            onResetTimer = {
+                                isBreathingRunning = false
+                                remainingSeconds = 60
+                            },
+                            onLaunchBoxBreathing = {
+                                isBreathingRunning = false
+                                onLaunchGrounding(CopingSkillFilterMapper.CAT_BREATHWORK)
+                            },
+                            onLaunchFiveFourThreeTwoOne = {
+                                isBreathingRunning = false
+                                onLaunchGrounding(CopingSkillFilterMapper.CAT_GROUNDING)
+                            }
+                        )
+
+                        2 -> SafetyPathwayStep2CrisisResources(
+                            onCall988 = {
+                                if (isReadOnlyPreview) onReadOnlyBlocked()
+                                else launchDialerSafely(context, "988")
+                            },
+                            onText988 = {
+                                if (isReadOnlyPreview) onReadOnlyBlocked()
+                                else launchSmsSafely(context, "988")
+                            },
+                            onText741741 = {
+                                if (isReadOnlyPreview) onReadOnlyBlocked()
+                                else launchSmsSafely(context, "741741", "HOME")
+                            },
+                            onCall911 = {
+                                if (isReadOnlyPreview) onReadOnlyBlocked()
+                                else launchDialerSafely(context, "911")
+                            }
+                        )
+
+                        3 -> {
+                            Text(
+                                text = stringResource(R.string.safety_pathway_step3_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = stringResource(R.string.safety_pathway_step3_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            PersonalSafetyPlanCard(
+                                userProfile = userProfile,
+                                onEditClick = {
+                                    if (isReadOnlyPreview) onReadOnlyBlocked()
+                                    else showEditSafetyPlanDialog = true
+                                },
+                                isReadOnlyPreview = isReadOnlyPreview,
+                                compact = true
+                            )
+                        }
+
+                        else -> SafetyPathwayStep4ReachOut(
+                            contacts = contacts,
+                            onCallContact = { phone ->
+                                if (isReadOnlyPreview) onReadOnlyBlocked()
+                                else launchDialerSafely(context, phone)
+                            },
+                            onTextContact = { phone ->
+                                if (isReadOnlyPreview) onReadOnlyBlocked()
+                                else launchSmsSafely(
+                                    context,
+                                    phone,
+                                    "Hi, I'm having a hard moment right now and could really use some support or company."
+                                )
+                            },
+                            onOpenEmergencyScreen = onOpenEmergencyScreen,
+                            onDismiss = onDismiss
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                // Footer Step Navigation
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (currentStep > 1) {
+                        OutlinedButton(
+                            onClick = { currentStep -= 1 },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("safety_step_prev_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Back")
+                        }
+                    } else {
+                        TextButton(
+                            onClick = { currentStep = 2 },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("safety_jump_988_button")
+                        ) {
+                            Text("Go to 988 Help", color = CrisisCoral)
+                        }
+                    }
+
+                    if (currentStep < 4) {
+                        Button(
+                            onClick = { currentStep += 1 },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("safety_step_next_button")
+                        ) {
+                            Text("Next Step")
+                            Spacer(Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    } else {
+                        Button(
+                            onClick = onDismiss,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("safety_done_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.safety_pathway_done_cta))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showEditSafetyPlanDialog) {
+        EditSafetyPlanDialog(
+            userProfile = userProfile,
+            onDismiss = { showEditSafetyPlanDialog = false },
+            onSave = { warningSigns, calmingSteps, distractions, environmentReminders ->
+                onUpdateSafetyPlan(warningSigns, calmingSteps, distractions, environmentReminders)
+                showEditSafetyPlanDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun SafetyPathwayStep1Grounding(
+    isRunning: Boolean,
+    remainingSeconds: Int,
+    onToggleTimer: () -> Unit,
+    onResetTimer: () -> Unit,
+    onLaunchBoxBreathing: () -> Unit,
+    onLaunchFiveFourThreeTwoOne: () -> Unit
+) {
+    val elapsed = 60 - remainingSeconds
+    val cyclePos = elapsed % 16
+    val phaseLabel = when {
+        remainingSeconds == 0 -> "60-second reset complete"
+        !isRunning && elapsed == 0 -> "Ready when you are"
+        !isRunning -> "Paused — breathe naturally"
+        cyclePos < 4 -> "Breathe in slowly…"
+        cyclePos < 8 -> "Hold gently…"
+        cyclePos < 12 -> "Breathe out slowly…"
+        else -> "Rest softly…"
+    }
+    val targetScale = when {
+        !isRunning -> 0.88f
+        cyclePos < 4 -> 1.08f
+        cyclePos < 8 -> 1.08f
+        cyclePos < 12 -> 0.78f
+        else -> 0.78f
+    }
+    val circleScale by animateFloatAsState(
+        targetValue = targetScale,
+        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+        label = "safety_breathing_scale"
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = stringResource(R.string.safety_pathway_step1_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = stringResource(R.string.safety_pathway_step1_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        // Low-stimulation 60-second inline breathing box
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(116.dp)
+                        .scale(circleScale)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = String.format("0:%02d", remainingSeconds),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = "4-4-4-4",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+                Text(
+                    text = phaseLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                if (remainingSeconds == 0) {
+                    Text(
+                        text = "You stayed with yourself for a full minute. Notice your feet on the floor and take your next step gently.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onToggleTimer,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("safety_60s_toggle_button")
+                    ) {
+                        Icon(
+                            imageVector = if (remainingSeconds == 0) Icons.Filled.Refresh else Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            when {
+                                remainingSeconds == 0 -> stringResource(R.string.safety_pathway_reset_60s)
+                                isRunning -> stringResource(R.string.safety_pathway_pause_60s)
+                                elapsed > 0 -> stringResource(R.string.safety_pathway_resume_60s)
+                                else -> stringResource(R.string.safety_pathway_start_60s)
+                            }
+                        )
+                    }
+                    if (elapsed > 0 && remainingSeconds > 0) {
+                        OutlinedButton(
+                            onClick = onResetTimer,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("safety_60s_reset_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = "Restart 60-second timer",
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 1-Tap Launch into Full Coping Tools
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilledTonalButton(
+                onClick = onLaunchBoxBreathing,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("safety_launch_box_breathing"),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+            ) {
+                Icon(Icons.Filled.Air, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.safety_pathway_launch_breathing),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 2
+                )
+            }
+            FilledTonalButton(
+                onClick = onLaunchFiveFourThreeTwoOne,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("safety_launch_54321"),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+            ) {
+                Icon(Icons.Filled.Spa, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.safety_pathway_launch_grounding),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 2
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SafetyPathwayStep2CrisisResources(
+    onCall988: () -> Unit,
+    onText988: () -> Unit,
+    onText741741: () -> Unit,
+    onCall911: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = stringResource(R.string.safety_pathway_step2_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = CrisisCoral
+        )
+        Text(
+            text = stringResource(R.string.safety_pathway_step2_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = CrisisCoralContainer
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = onCall988,
+                    colors = ButtonDefaults.buttonColors(containerColor = CrisisCoral),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .testTag("safety_call_988_button")
+                ) {
+                    Icon(Icons.Filled.Call, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.safety_pathway_call_988))
+                }
+
+                FilledTonalButton(
+                    onClick = onText988,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 50.dp)
+                        .testTag("safety_text_988_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.safety_pathway_text_988))
+                }
+
+                FilledTonalButton(
+                    onClick = onText741741,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 50.dp)
+                        .testTag("safety_text_741741_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.safety_pathway_text_741741))
+                }
+
+                OutlinedButton(
+                    onClick = onCall911,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("safety_call_911_button")
+                ) {
+                    Icon(Icons.Filled.LocalHospital, contentDescription = null, tint = CrisisCoral)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.safety_pathway_call_911),
+                        color = OnCrisisCoralContainer
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SafetyPathwayStep4ReachOut(
+    contacts: List<EmergencyContact>,
+    onCallContact: (String) -> Unit,
+    onTextContact: (String) -> Unit,
+    onOpenEmergencyScreen: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = stringResource(R.string.safety_pathway_step4_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = stringResource(R.string.safety_pathway_step4_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        if (contacts.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "No trusted contacts saved yet.",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = "You can add a trusted friend, family member, or care provider anytime inside Emergency Support & Safety Plan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            contacts.forEach { contact ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.People,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column {
+                                Text(
+                                    text = contact.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "${contact.relationship} • ${contact.phoneNumber}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = { onCallContact(contact.phoneNumber) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("safety_contact_call_${contact.id}")
+                            ) {
+                                Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Call")
+                            }
+                            FilledTonalButton(
+                                onClick = { onTextContact(contact.phoneNumber) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("safety_contact_text_${contact.id}")
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Send Text")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        OutlinedButton(
+            onClick = onOpenEmergencyScreen,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("safety_open_full_sos_button")
+        ) {
+            Icon(Icons.Filled.Shield, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.safety_pathway_open_sos_screen))
+        }
+    }
+}
+
+@Composable
+fun PersonalSafetyPlanCard(
+    userProfile: UserProfile?,
+    onEditClick: () -> Unit,
+    isReadOnlyPreview: Boolean = false,
+    compact: Boolean = false
+) {
+    val warningSigns = userProfile?.safetyWarningSigns?.trim().orEmpty()
+    val calmingSteps = userProfile?.safetyCalmingSteps?.trim().orEmpty()
+    val distractions = userProfile?.safetyDistractions?.trim().orEmpty()
+    val environmentReminders = userProfile?.safetyEnvironmentReminders?.trim().orEmpty()
+
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("personal_safety_plan_card"),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(if (compact) 14.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Shield,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column {
+                        Text(
+                            text = stringResource(R.string.safety_plan_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (!compact) {
+                            Text(
+                                text = stringResource(R.string.safety_plan_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                FilledTonalButton(
+                    onClick = onEditClick,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("edit_safety_plan_button")
+                ) {
+                    Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (isReadOnlyPreview) "Locked" else "Edit")
+                }
+            }
+
+            SafetyPlanSectionBlock(
+                icon = Icons.Filled.WarningAmber,
+                title = stringResource(R.string.safety_plan_warning_signs_label),
+                content = warningSigns,
+                placeholder = stringResource(R.string.safety_plan_empty_prompt)
+            )
+            SafetyPlanSectionBlock(
+                icon = Icons.Filled.SelfImprovement,
+                title = stringResource(R.string.safety_plan_calming_steps_label),
+                content = calmingSteps,
+                placeholder = stringResource(R.string.safety_plan_empty_prompt)
+            )
+            SafetyPlanSectionBlock(
+                icon = Icons.Filled.Place,
+                title = stringResource(R.string.safety_plan_distractions_label),
+                content = distractions,
+                placeholder = stringResource(R.string.safety_plan_empty_prompt)
+            )
+            SafetyPlanSectionBlock(
+                icon = Icons.Filled.Home,
+                title = stringResource(R.string.safety_plan_environment_label),
+                content = environmentReminders,
+                placeholder = stringResource(R.string.safety_plan_empty_prompt)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SafetyPlanSectionBlock(
+    icon: ImageVector,
+    title: String,
+    content: String,
+    placeholder: String
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Text(
+                text = content.ifBlank { placeholder },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (content.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+fun EditSafetyPlanDialog(
+    userProfile: UserProfile?,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String) -> Unit
+) {
+    var warningSigns by remember(userProfile) { mutableStateOf(userProfile?.safetyWarningSigns.orEmpty()) }
+    var calmingSteps by remember(userProfile) { mutableStateOf(userProfile?.safetyCalmingSteps.orEmpty()) }
+    var distractions by remember(userProfile) { mutableStateOf(userProfile?.safetyDistractions.orEmpty()) }
+    var environmentReminders by remember(userProfile) { mutableStateOf(userProfile?.safetyEnvironmentReminders.orEmpty()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Filled.Favorite, contentDescription = null) },
+        title = { Text(stringResource(R.string.safety_plan_edit_cta)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = warningSigns,
+                    onValueChange = { if (it.length <= 1000) warningSigns = it },
+                    label = { Text(stringResource(R.string.safety_plan_warning_signs_label)) },
+                    placeholder = { Text(stringResource(R.string.safety_plan_warning_signs_hint)) },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("safety_warning_signs_input")
+                )
+                OutlinedTextField(
+                    value = calmingSteps,
+                    onValueChange = { if (it.length <= 1000) calmingSteps = it },
+                    label = { Text(stringResource(R.string.safety_plan_calming_steps_label)) },
+                    placeholder = { Text(stringResource(R.string.safety_plan_calming_steps_hint)) },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("safety_calming_steps_input")
+                )
+                OutlinedTextField(
+                    value = distractions,
+                    onValueChange = { if (it.length <= 1000) distractions = it },
+                    label = { Text(stringResource(R.string.safety_plan_distractions_label)) },
+                    placeholder = { Text(stringResource(R.string.safety_plan_distractions_hint)) },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("safety_distractions_input")
+                )
+                OutlinedTextField(
+                    value = environmentReminders,
+                    onValueChange = { if (it.length <= 1000) environmentReminders = it },
+                    label = { Text(stringResource(R.string.safety_plan_environment_label)) },
+                    placeholder = { Text(stringResource(R.string.safety_plan_environment_hint)) },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("safety_environment_input")
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        warningSigns.trim(),
+                        calmingSteps.trim(),
+                        distractions.trim(),
+                        environmentReminders.trim()
+                    )
+                },
+                modifier = Modifier.testTag("save_safety_plan_button")
+            ) {
+                Text("Save Plan")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}

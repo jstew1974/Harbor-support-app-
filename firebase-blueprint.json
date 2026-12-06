@@ -13,6 +13,10 @@
         "blockedAliases": { "type": "array", "description": "Up to 50 community aliases hidden from the user's feed." },
         "aiName": { "type": "string", "description": "Custom display name for the AI wellness companion (2-24 chars)." },
         "interactionStyle": { "type": "string", "enum": ["Empathetic", "Calming", "Direct"], "description": "Preferred AI companion communication style." },
+        "safetyWarningSigns": { "type": "string", "description": "Personal early warning signs that signal distress or low mood (<= 1000 chars)." },
+        "safetyCalmingSteps": { "type": "string", "description": "Personal grounding and calming steps that help the user feel safe (<= 1000 chars)." },
+        "safetyDistractions": { "type": "string", "description": "Places, activities, or people that offer healthy distraction (<= 1000 chars)." },
+        "safetyEnvironmentReminders": { "type": "string", "description": "Reminders for keeping the immediate environment calm and safe (<= 1000 chars)." },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
       },

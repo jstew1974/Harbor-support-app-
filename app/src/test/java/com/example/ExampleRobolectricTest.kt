@@ -780,4 +780,68 @@ class ExampleRobolectricTest {
 
         collectJob.cancel()
     }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `low mood check-in score 1 triggers safety pathway and Personal Safety Plan persists cleanly`() = runTest {
+        val repo = LocalReviewHarborRepository()
+        val uid = ReviewModeConfig.REVIEW_USER_ID
+
+        val emptyProfile = UserProfile(userId = uid)
+        assertTrue(!emptyProfile.hasPersonalSafetyPlan())
+
+        val vm = HarborViewModel(
+            repository = repo,
+            aiRepository = AiSupportRepository(),
+            currentUserId = uid,
+            startUnlockedForReview = true,
+            isReadOnlyPreview = false
+        )
+
+        // Mood 4 does not trigger the safety pathway
+        vm.logMood(4, 4, 7.5, listOf("Calm"), "Steady morning")
+        testScheduler.advanceUntilIdle()
+        assertTrue(!vm.showSafetyPathway.value)
+
+        // Mood 1 automatically triggers the low-mood safety pathway
+        vm.logMood(1, 2, 5.0, listOf("Overwhelmed"), "Having a very hard evening")
+        testScheduler.advanceUntilIdle()
+        assertTrue(vm.showSafetyPathway.value)
+        assertEquals("low_mood", vm.safetyPathwayTrigger.value)
+
+        vm.dismissSafetyPathway()
+        assertTrue(!vm.showSafetyPathway.value)
+
+        // Saving Personal Safety Plan persists all 4 fields
+        vm.updateSafetyPlan(
+            warningSigns = "Tight chest and racing thoughts",
+            calmingSteps = "60-second Box Breathing and cool water",
+            distractions = "Walk to the park or text Jordan",
+            environmentReminders = "Keep phone charged with 988 saved"
+        )
+        testScheduler.advanceUntilIdle()
+        val updatedProfile = repo.observeUserProfile(uid).first()
+        assertNotNull(updatedProfile)
+        assertTrue(updatedProfile!!.hasPersonalSafetyPlan())
+        assertEquals("Tight chest and racing thoughts", updatedProfile.safetyWarningSigns)
+        assertEquals("60-second Box Breathing and cool water", updatedProfile.safetyCalmingSteps)
+        assertEquals("Walk to the park or text Jordan", updatedProfile.safetyDistractions)
+        assertEquals("Keep phone charged with 988 saved", updatedProfile.safetyEnvironmentReminders)
+
+        // In read-only preview, opening the guided safety pathway still works while mutating safety plan is blocked
+        val roVm = HarborViewModel(
+            repository = repo,
+            aiRepository = AiSupportRepository(),
+            currentUserId = uid,
+            startUnlockedForReview = true,
+            isReadOnlyPreview = true
+        )
+        roVm.openSafetyPathway("sos")
+        assertTrue(roVm.showSafetyPathway.value)
+        assertEquals("sos", roVm.safetyPathwayTrigger.value)
+
+        roVm.updateSafetyPlan("Blocked", "Blocked", "Blocked", "Blocked")
+        testScheduler.advanceUntilIdle()
+        assertEquals("Tight chest and racing thoughts", repo.observeUserProfile(uid).first()?.safetyWarningSigns)
+    }
 }

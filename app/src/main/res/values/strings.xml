@@ -75,4 +75,57 @@
     <string name="partner_landing_mission">Harbor brings mood tracking, medication routines, empathetic AI support, and clinician-ready progress reports together in one private space.</string>
     <string name="partner_landing_cta">Launch Interactive Demo</string>
     <string name="partner_landing_readonly_note">Read-only preview • Scroll every screen freely; settings and entries are locked for review.</string>
+
+    <!-- Low-Mood & "I Feel Unsafe" Safety Pathway -->
+    <string name="safety_feel_unsafe_cta">I feel unsafe — Get guided support</string>
+    <string name="safety_low_mood_notice">Logging a 1 (Struggling) will automatically open calm, step-by-step safety support.</string>
+    <string name="safety_low_mood_open_now">Open support now</string>
+    <string name="safety_pathway_title">You don\'t have to carry this alone</string>
+    <string name="safety_pathway_subtitle_low_mood">You logged a very tough moment (1/5). Take this one calm step at a time — jump to any step or reach 988 anytime.</string>
+    <string name="safety_pathway_subtitle_manual">You\'re in a safe, low-stimulation space. Move at your own pace or tap 988 anytime for free, confidential support.</string>
+    <string name="safety_pathway_step1_short">1. Ground</string>
+    <string name="safety_pathway_step2_short">2. 988 Help</string>
+    <string name="safety_pathway_step3_short">3. Safety Plan</string>
+    <string name="safety_pathway_step4_short">4. Reach Out</string>
+    <string name="safety_pathway_step1_title">Step 1 • Immediate 60-Second Grounding</string>
+    <string name="safety_pathway_step1_body">When feelings spike, slowing your breath for just 60 seconds can help steady your nervous system. Try a guided reset right here or open a full exercise.</string>
+    <string name="safety_pathway_start_60s">Start 60-Second Box Breathing</string>
+    <string name="safety_pathway_pause_60s">Pause Timer</string>
+    <string name="safety_pathway_resume_60s">Resume Timer</string>
+    <string name="safety_pathway_reset_60s">Restart 60s Reset</string>
+    <string name="safety_pathway_launch_breathing">Open Box Breathing Guide</string>
+    <string name="safety_pathway_launch_grounding">Open 5-4-3-2-1 Grounding</string>
+    <string name="safety_pathway_step2_title">Step 2 • 988 &amp; 24/7 Crisis Resources</string>
+    <string name="safety_pathway_step2_body">Free, confidential support is available 24/7 by phone or text. You do not need to be in an extreme crisis to reach out.</string>
+    <string name="safety_pathway_call_988">Call 988 — Suicide &amp; Crisis Lifeline</string>
+    <string name="safety_pathway_text_988">Text 988 — Suicide &amp; Crisis Lifeline</string>
+    <string name="safety_pathway_text_741741">Text HOME to 741741 — Crisis Text Line</string>
+    <string name="safety_pathway_call_911">Call 911 — Immediate Emergency</string>
+    <string name="safety_pathway_step3_title">Step 3 • My Personal Safety Plan</string>
+    <string name="safety_pathway_step3_body">Your own reminders for what helps steady you when things feel overwhelming.</string>
+    <string name="safety_pathway_step4_title">Step 4 • Trusted People &amp; Next Steps</string>
+    <string name="safety_pathway_step4_body">Reaching out to someone you trust — even with a short text — can help break isolation.</string>
+    <string name="safety_pathway_open_sos_screen">Open Full SOS &amp; Safety Plan</string>
+    <string name="safety_pathway_done_cta">I\'m feeling a little steadier</string>
+
+    <!-- Personal Safety Plan -->
+    <string name="safety_plan_title">My Safety Plan</string>
+    <string name="safety_plan_subtitle">Structured personal reminders for harder moments — editable anytime.</string>
+    <string name="safety_plan_edit_cta">Edit Safety Plan</string>
+    <string name="safety_plan_warning_signs_label">My warning signs</string>
+    <string name="safety_plan_warning_signs_hint">Thoughts, body cues, or changes in sleep that signal I need extra care</string>
+    <string name="safety_plan_calming_steps_label">Things that help me feel safe</string>
+    <string name="safety_plan_calming_steps_hint">Breathing resets, grounding steps, comforting sensory cues</string>
+    <string name="safety_plan_distractions_label">Places &amp; people that distract me</string>
+    <string name="safety_plan_distractions_hint">Safe spaces, trusted friends, calming music or walks</string>
+    <string name="safety_plan_environment_label">Safe environment reminders</string>
+    <string name="safety_plan_environment_hint">Steps to keep my surroundings calm, low-stress, and safe</string>
+    <string name="safety_plan_empty_prompt">Tap Edit Safety Plan to add your personal reminders.</string>
+
+    <!-- Mood Accessibility Labels -->
+    <string name="mood_a11y_1">Mood 1 of 5: Struggling. Very difficult moment; saving opens guided safety support.</string>
+    <string name="mood_a11y_2">Mood 2 of 5: Low. Heavy or drained.</string>
+    <string name="mood_a11y_3">Mood 3 of 5: Steady. Balanced or neutral.</string>
+    <string name="mood_a11y_4">Mood 4 of 5: Good. Positive and grounded.</string>
+    <string name="mood_a11y_5">Mood 5 of 5: Peaceful. Calm and restored.</string>
 </resources>

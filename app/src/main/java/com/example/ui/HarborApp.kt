@@ -291,6 +291,8 @@ private fun HarborAuthenticatedShell(
     val clinicalReportError by viewModel.clinicalReportError.collectAsStateWithLifecycle()
     val journalUnlocked by viewModel.journalUnlocked.collectAsStateWithLifecycle()
     val moodUnlocked by viewModel.moodUnlocked.collectAsStateWithLifecycle()
+    val showSafetyPathway by viewModel.showSafetyPathway.collectAsStateWithLifecycle()
+    val safetyPathwayTrigger by viewModel.safetyPathwayTrigger.collectAsStateWithLifecycle()
     val biometricLockEnabled = (profileState as? UiState.Success)?.data?.journalLockEnabled ?: true
 
     // Automatically re-lock sensitive Mood Tracking & Journal screens when app moves to background
@@ -501,6 +503,7 @@ private fun HarborAuthenticatedShell(
                             onOpenCoping = { navController.navigate(HarborRoutes.COPING) },
                             onOpenReports = { navController.navigate(HarborRoutes.REPORTS) },
                             onOpenMedications = { navigateTop(HarborRoutes.MEDICATIONS) },
+                            onOpenSafetyPathway = { viewModel.openSafetyPathway("checkin") },
                             isReadOnlyPreview = isReadOnlyPreview,
                             onReadOnlyBlocked = viewModel::notifyReadOnlyBlocked
                         )
@@ -633,8 +636,11 @@ private fun HarborAuthenticatedShell(
                     composable(HarborRoutes.EMERGENCY) {
                         EmergencyContactsScreen(
                             contactsState = contactsState,
+                            userProfile = (profileState as? UiState.Success)?.data,
                             onAddContact = viewModel::addEmergencyContact,
                             onDeleteContact = viewModel::deleteEmergencyContact,
+                            onUpdateSafetyPlan = viewModel::updateSafetyPlan,
+                            onOpenSafetyPathway = { viewModel.openSafetyPathway("sos") },
                             onNavigateBack = { navController.popBackStack() },
                             isReadOnlyPreview = isReadOnlyPreview,
                             onReadOnlyBlocked = viewModel::notifyReadOnlyBlocked
@@ -679,6 +685,26 @@ private fun HarborAuthenticatedShell(
                 }
                 }
             }
+        }
+
+        if (showSafetyPathway) {
+            SafetyPathwayDialog(
+                trigger = safetyPathwayTrigger,
+                userProfile = (profileState as? UiState.Success)?.data,
+                contacts = (contactsState as? UiState.Success)?.data.orEmpty(),
+                onLaunchGrounding = { category ->
+                    viewModel.dismissSafetyPathway()
+                    navController.navigate(HarborRoutes.copingRoute(category))
+                },
+                onUpdateSafetyPlan = viewModel::updateSafetyPlan,
+                onOpenEmergencyScreen = {
+                    viewModel.dismissSafetyPathway()
+                    navController.navigate(HarborRoutes.EMERGENCY)
+                },
+                onDismiss = viewModel::dismissSafetyPathway,
+                isReadOnlyPreview = isReadOnlyPreview,
+                onReadOnlyBlocked = viewModel::notifyReadOnlyBlocked
+            )
         }
     }
 }

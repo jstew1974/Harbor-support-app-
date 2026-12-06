@@ -188,6 +188,39 @@ class HarborRepository(
         }
     }
 
+    override suspend fun updateSafetyPlan(
+        userId: String,
+        warningSigns: String,
+        calmingSteps: String,
+        distractions: String,
+        environmentReminders: String
+    ): Result<Unit> {
+        val path = "users/$userId"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId)
+            val cleanWarningSigns = warningSigns.trim().take(1000)
+            val cleanCalmingSteps = calmingSteps.trim().take(1000)
+            val cleanDistractions = distractions.trim().take(1000)
+            val cleanEnvironmentReminders = environmentReminders.trim().take(1000)
+            db.collection("users").document(uid).update(
+                mapOf(
+                    "safetyWarningSigns" to cleanWarningSigns,
+                    "safetyCalmingSteps" to cleanCalmingSteps,
+                    "safetyDistractions" to cleanDistractions,
+                    "safetyEnvironmentReminders" to cleanEnvironmentReminders,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     // --- Mood Tracking ---
 
     override fun observeMoodEntries(userId: String): Flow<List<MoodEntry>> =

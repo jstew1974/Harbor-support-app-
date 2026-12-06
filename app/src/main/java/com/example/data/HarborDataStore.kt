@@ -29,6 +29,13 @@ interface HarborDataStore {
         aiName: String,
         interactionStyle: String
     ): Result<Unit>
+    suspend fun updateSafetyPlan(
+        userId: String,
+        warningSigns: String,
+        calmingSteps: String,
+        distractions: String,
+        environmentReminders: String
+    ): Result<Unit>
 
     fun observeMoodEntries(userId: String): Flow<List<MoodEntry>>
     suspend fun addMoodEntry(

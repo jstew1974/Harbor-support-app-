@@ -14,17 +14,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Psychology
@@ -64,6 +67,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -114,6 +122,7 @@ fun HomeDashboardScreen(
     onOpenCoping: () -> Unit,
     onOpenReports: () -> Unit,
     onOpenMedications: () -> Unit,
+    onOpenSafetyPathway: () -> Unit = {},
     isReadOnlyPreview: Boolean = false,
     onReadOnlyBlocked: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -294,17 +303,34 @@ fun HomeDashboardScreen(
                         }
                         Spacer(modifier = Modifier.height(14.dp))
 
+                        val moodA11yLabels = mapOf(
+                            1 to stringResource(R.string.mood_a11y_1),
+                            2 to stringResource(R.string.mood_a11y_2),
+                            3 to stringResource(R.string.mood_a11y_3),
+                            4 to stringResource(R.string.mood_a11y_4),
+                            5 to stringResource(R.string.mood_a11y_5)
+                        )
+
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectableGroup(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             (1..5).forEach { score ->
                                 val isSelected = selectedMood == score
                                 val scoreColor = moodScoreColor(score)
+                                val a11yDescription = moodA11yLabels[score]
+                                    ?: "Mood $score of 5: ${moodLabels[score].orEmpty()}"
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
                                         .clip(MaterialTheme.shapes.small)
+                                        .semantics(mergeDescendants = true) {
+                                            role = Role.RadioButton
+                                            selected = isSelected
+                                            contentDescription = a11yDescription
+                                        }
                                         .clickable {
                                             if (isReadOnlyPreview) onReadOnlyBlocked() else selectedMood = score
                                         }
@@ -335,9 +361,48 @@ fun HomeDashboardScreen(
                             }
                         }
 
+                        if (selectedMood == 1) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("low_mood_inline_notice")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.HealthAndSafety,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(R.string.safety_low_mood_notice),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    }
+                                    TextButton(
+                                        onClick = onOpenSafetyPathway,
+                                        modifier = Modifier.testTag("checkin_low_mood_open_now")
+                                    ) {
+                                        Text(stringResource(R.string.safety_low_mood_open_now))
+                                    }
+                                }
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(16.dp))
+                        val roundedEnergy = energySlider.roundToInt()
                         Text(
-                            text = "Energy Level: ${energySlider.roundToInt()}/5",
+                            text = "Energy Level: $roundedEnergy/5",
                             style = MaterialTheme.typography.labelLarge
                         )
                         Slider(
@@ -346,11 +411,15 @@ fun HomeDashboardScreen(
                                 if (isReadOnlyPreview) onReadOnlyBlocked() else energySlider = it
                             },
                             valueRange = 1f..5f,
-                            steps = 3
+                            steps = 3,
+                            modifier = Modifier.semantics {
+                                contentDescription = "Energy level slider, currently $roundedEnergy out of 5"
+                            }
                         )
 
+                        val roundedSleepLabel = String.format(Locale.US, "%.1f", (sleepSlider * 2).roundToInt() / 2.0)
                         Text(
-                            text = "Sleep Last Night: ${String.format(Locale.US, "%.1f", (sleepSlider * 2).roundToInt() / 2.0)} hrs",
+                            text = "Sleep Last Night: $roundedSleepLabel hrs",
                             style = MaterialTheme.typography.labelLarge
                         )
                         Slider(
@@ -358,7 +427,10 @@ fun HomeDashboardScreen(
                             onValueChange = {
                                 if (isReadOnlyPreview) onReadOnlyBlocked() else sleepSlider = it
                             },
-                            valueRange = 0f..14f
+                            valueRange = 0f..14f,
+                            modifier = Modifier.semantics {
+                                contentDescription = "Sleep last night slider, currently $roundedSleepLabel hours"
+                            }
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -433,6 +505,23 @@ fun HomeDashboardScreen(
                             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Save Mood Check-in")
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = onOpenSafetyPathway,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("checkin_feel_unsafe_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.HealthAndSafety,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.safety_feel_unsafe_cta))
                         }
                     }
                 }
@@ -668,6 +757,18 @@ private fun MoodEntryRow(entry: MoodEntry, onDelete: () -> Unit) {
     val dateText = entry.createdAt?.toDate()?.let { formatter.format(it) } ?: "Just now"
     val badgeColor = moodScoreColor(entry.moodScore.toInt())
 
+    val moodTitle = moodLabels[entry.moodScore.toInt()] ?: "Mood"
+    val rowA11y = buildString {
+        append("Mood ${entry.moodScore} of 5, $moodTitle, logged $dateText. ")
+        append("Energy ${entry.energyLevel} of 5, sleep ${entry.sleepHours} hours.")
+        if (entry.emotions.isNotEmpty()) {
+            append(" Emotions: ${entry.emotions.joinToString(", ")}.")
+        }
+        if (entry.note.isNotBlank()) {
+            append(" Note: ${entry.note}")
+        }
+    }
+
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -679,36 +780,45 @@ private fun MoodEntryRow(entry: MoodEntry, onDelete: () -> Unit) {
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                color = badgeColor,
-                shape = CircleShape,
-                modifier = Modifier.size(40.dp)
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = rowA11y
+                    },
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "${entry.moodScore}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White
-                    )
+                Surface(
+                    color = badgeColor,
+                    shape = CircleShape,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "${entry.moodScore}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White
+                        )
+                    }
                 }
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "${moodLabels[entry.moodScore.toInt()] ?: "Mood"} • Energy ${entry.energyLevel}/5 • Sleep ${entry.sleepHours}h",
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Text(
-                    text = dateText + if (entry.emotions.isNotEmpty()) " • ${entry.emotions.joinToString(", ")}" else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (entry.note.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = entry.note,
-                        style = MaterialTheme.typography.bodyMedium
+                        text = "$moodTitle • Energy ${entry.energyLevel}/5 • Sleep ${entry.sleepHours}h",
+                        style = MaterialTheme.typography.titleSmall
                     )
+                    Text(
+                        text = dateText + if (entry.emotions.isNotEmpty()) " • ${entry.emotions.joinToString(", ")}" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (entry.note.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = entry.note,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
             }
             IconButton(onClick = onDelete) {

@@ -173,6 +173,13 @@ class HarborViewModel(
     private val _moodUnlocked = MutableStateFlow(startUnlockedForReview || isReadOnlyPreview)
     val moodUnlocked: StateFlow<Boolean> = _moodUnlocked.asStateFlow()
 
+    // Guided 4-Step Low-Mood & "I Feel Unsafe" Safety Pathway state
+    private val _showSafetyPathway = MutableStateFlow(false)
+    val showSafetyPathway: StateFlow<Boolean> = _showSafetyPathway.asStateFlow()
+
+    private val _safetyPathwayTrigger = MutableStateFlow("manual")
+    val safetyPathwayTrigger: StateFlow<String> = _safetyPathwayTrigger.asStateFlow()
+
     init {
         viewModelScope.launch {
             repository.ensureUserProfile(currentUserId)
@@ -230,6 +237,17 @@ class HarborViewModel(
         _moodUnlocked.value = false
     }
 
+    // --- Guided Low-Mood & "I Feel Unsafe" Safety Pathway ---
+
+    fun openSafetyPathway(trigger: String = "manual") {
+        _safetyPathwayTrigger.value = trigger
+        _showSafetyPathway.value = true
+    }
+
+    fun dismissSafetyPathway() {
+        _showSafetyPathway.value = false
+    }
+
     // --- Mood ---
 
     fun logMood(
@@ -249,7 +267,13 @@ class HarborViewModel(
                 emotions = emotions,
                 note = note
             )
-            emitFeedback(result, "Mood check-in saved.")
+            if (result.isSuccess && moodScore <= 1) {
+                _safetyPathwayTrigger.value = "low_mood"
+                _showSafetyPathway.value = true
+                _statusMessages.tryEmit("Mood check-in saved. Support options are right here with you.")
+            } else {
+                emitFeedback(result, "Mood check-in saved.")
+            }
         }
     }
 
@@ -404,6 +428,25 @@ class HarborViewModel(
         viewModelScope.launch {
             val result = repository.deleteEmergencyContact(currentUserId, contactId)
             emitFeedback(result, "Emergency contact removed.")
+        }
+    }
+
+    fun updateSafetyPlan(
+        warningSigns: String,
+        calmingSteps: String,
+        distractions: String,
+        environmentReminders: String
+    ) {
+        if (guardReadOnly()) return
+        viewModelScope.launch {
+            val result = repository.updateSafetyPlan(
+                userId = currentUserId,
+                warningSigns = warningSigns,
+                calmingSteps = calmingSteps,
+                distractions = distractions,
+                environmentReminders = environmentReminders
+            )
+            emitFeedback(result, "Personal safety plan saved.")
         }
     }
 

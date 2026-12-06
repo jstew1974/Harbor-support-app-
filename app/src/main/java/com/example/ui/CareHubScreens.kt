@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Emergency
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Sms
@@ -80,6 +82,7 @@ import com.example.data.BuiltInCopingResources
 import com.example.model.CopingFavorite
 import com.example.model.CopingSkillFilterMapper
 import com.example.model.EmergencyContact
+import com.example.model.UserProfile
 import com.example.ui.theme.CrisisCoral
 import com.example.ui.theme.CrisisCoralContainer
 import com.example.ui.theme.OnCrisisCoralContainer
@@ -844,8 +847,11 @@ fun CopingToolkitScreen(
 @Composable
 fun EmergencyContactsScreen(
     contactsState: UiState<List<EmergencyContact>>,
+    userProfile: UserProfile? = null,
     onAddContact: (name: String, relationship: String, phone: String, primary: Boolean) -> Unit,
     onDeleteContact: (String) -> Unit,
+    onUpdateSafetyPlan: (String, String, String, String) -> Unit = { _, _, _, _ -> },
+    onOpenSafetyPathway: () -> Unit = {},
     onNavigateBack: () -> Unit,
     isReadOnlyPreview: Boolean = false,
     onReadOnlyBlocked: () -> Unit = {},
@@ -853,13 +859,14 @@ fun EmergencyContactsScreen(
 ) {
     val context = LocalContext.current
     var showAddDialog by remember { mutableStateOf(false) }
+    var showEditSafetyPlanDialog by remember { mutableStateOf(false) }
 
     fun dialNumber(phone: String) {
         if (isReadOnlyPreview) {
             onReadOnlyBlocked()
             return
         }
-        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+        launchDialerSafely(context, phone)
     }
 
     fun textContact(phone: String, message: String) {
@@ -867,10 +874,7 @@ fun EmergencyContactsScreen(
             onReadOnlyBlocked()
             return
         }
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$phone")).apply {
-            putExtra("sms_body", message)
-        }
-        context.startActivity(intent)
+        launchSmsSafely(context, phone, message)
     }
 
     Scaffold(
@@ -878,7 +882,7 @@ fun EmergencyContactsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Emergency Support") },
+                title = { Text("Emergency Support & Safety Plan") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -912,6 +916,53 @@ fun EmergencyContactsScreen(
             ) {
                 item {
                     Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.HealthAndSafety,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Column {
+                                    Text(
+                                        text = "Feeling overwhelmed or unsafe right now?",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = "Start a calm, 4-step guided reset with 60-second grounding, 988 options, and your safety plan.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                            Button(
+                                onClick = onOpenSafetyPathway,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 50.dp)
+                                    .testTag("emergency_feel_unsafe_button")
+                            ) {
+                                Icon(Icons.Filled.HealthAndSafety, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.safety_feel_unsafe_cta))
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Card(
                         colors = CardDefaults.cardColors(containerColor = CrisisCoralContainer),
                         shape = MaterialTheme.shapes.large,
                         modifier = Modifier.fillMaxWidth()
@@ -938,30 +989,60 @@ fun EmergencyContactsScreen(
                                     colors = ButtonDefaults.buttonColors(containerColor = CrisisCoral),
                                     modifier = Modifier
                                         .weight(1f)
+                                        .heightIn(min = 48.dp)
                                         .testTag("call_988_button")
                                 ) {
                                     Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Call 988")
                                 }
-                                OutlinedButton(
-                                    onClick = { textContact("741741", "HOME") },
-                                    modifier = Modifier.weight(1f)
+                                FilledTonalButton(
+                                    onClick = { textContact("988", "") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag("text_988_button")
                                 ) {
                                     Icon(Icons.Filled.Sms, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Text 741741")
+                                    Text("Text 988")
                                 }
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             OutlinedButton(
+                                onClick = { textContact("741741", "HOME") },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("text_741741_button")
+                            ) {
+                                Icon(Icons.Filled.Sms, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Text HOME to 741741 (Crisis Text Line)")
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(
                                 onClick = { dialNumber("911") },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("call_911_button")
                             ) {
                                 Text("Call 911 Emergency Services")
                             }
                         }
                     }
+                }
+
+                item {
+                    PersonalSafetyPlanCard(
+                        userProfile = userProfile,
+                        onEditClick = {
+                            if (isReadOnlyPreview) onReadOnlyBlocked()
+                            else showEditSafetyPlanDialog = true
+                        },
+                        isReadOnlyPreview = isReadOnlyPreview
+                    )
                 }
 
                 item {
@@ -1120,6 +1201,17 @@ fun EmergencyContactsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showAddDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showEditSafetyPlanDialog) {
+        EditSafetyPlanDialog(
+            userProfile = userProfile,
+            onDismiss = { showEditSafetyPlanDialog = false },
+            onSave = { warningSigns, calmingSteps, distractions, environmentReminders ->
+                onUpdateSafetyPlan(warningSigns, calmingSteps, distractions, environmentReminders)
+                showEditSafetyPlanDialog = false
             }
         )
     }

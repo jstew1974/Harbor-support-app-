@@ -77,6 +77,17 @@ test("Owner can manage user profile, mood entries, journal, medications, dose lo
     })
   );
 
+  // Partial update of Personal Safety Plan fields succeeds
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      safetyWarningSigns: "Tight chest, withdrawing from messages, racing thoughts at night.",
+      safetyCalmingSteps: "60-second Box Breathing, cold water on wrists, step onto the porch.",
+      safetyDistractions: "Call Maya, listen to rain sounds, walk to the neighborhood park.",
+      safetyEnvironmentReminders: "Keep bedroom dim and quiet; keep phone charged with 988 saved.",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).collection("mood_entries").doc("mood_1").set({
       userId: ALICE_UID,
@@ -197,6 +208,25 @@ test("Cross-user isolation blocks Bob from reading or writing Alice's private da
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("journal_entries").doc("j1").get());
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("dose_logs").get());
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("coping_sessions").get());
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      communityAlias: "QuietWillow42",
+      forumReadOnly: false,
+      hideTriggerWarnings: true,
+      journalLockEnabled: true,
+      blockedAliases: [],
+      safetyWarningSigns: "Tight chest",
+      createdAt: past,
+      updatedAt: past,
+    })
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).update({
+      safetyWarningSigns: "Tampered by Bob",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
   await assertFails(
     bobDb.collection("users").doc(ALICE_UID).collection("medications").doc("m_hack").set({
       userId: ALICE_UID,
@@ -304,6 +334,21 @@ test("Validation rejects shadow fields, future timestamps, invalid enum values, 
       blockedAliases: [],
       aiName: "Harbor",
       interactionStyle: "Sarcastic",
+      createdAt: past,
+      updatedAt: past,
+    })
+  );
+
+  // Oversized Personal Safety Plan field (> 1000 chars) rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      communityAlias: "QuietWillow42",
+      forumReadOnly: false,
+      hideTriggerWarnings: true,
+      journalLockEnabled: true,
+      blockedAliases: [],
+      safetyWarningSigns: "W".repeat(1005),
       createdAt: past,
       updatedAt: past,
     })
