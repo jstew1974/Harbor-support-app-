@@ -23,9 +23,12 @@ import com.example.model.Medication
 import com.example.model.MoodEntry
 import com.example.model.MoodTrendAnalytics
 import com.example.model.MoodTrendRange
+import com.example.model.CopingMilestone
 import com.example.model.StructuredClinicalReport
 import com.example.model.StructuredJournalPrompt
-import com.example.model.WellnessGamification
+import com.example.model.UserProfile
+import com.example.model.WellnessPracticeAnalytics
+import com.example.model.WellnessPracticeSummary
 import com.example.notifications.MedicationScheduler
 import com.example.viewmodel.HarborViewModel
 import com.google.firebase.Timestamp
@@ -328,7 +331,7 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `WellnessGamification aggregates coping streaks, badges, milestones, XP levels, and 14-day rhythm`() {
+    fun `WellnessPracticeAnalytics aggregates 14-day rhythm, monthly check-ins, and milestones without gamified fields`() = runTest {
         val utc = TimeZone.getTimeZone("UTC")
         val nowCal = Calendar.getInstance(utc).apply {
             set(2026, Calendar.NOVEMBER, 20, 14, 0, 0)
@@ -339,7 +342,6 @@ class ExampleRobolectricTest {
             return Timestamp(Date(c.timeInMillis))
         }
 
-        // 4 consecutive coping days (0..3) across 4 distinct categories + 3 breathing sessions + 31 mins total
         val sessions = listOf(
             CopingSession(id = "c1", strategyId = "box_breathing", strategyTitle = "Box Breathing", category = "Nervous System Reset", durationMinutes = 5, completedAt = tsAgo(0)),
             CopingSession(id = "c2", strategyId = "box_breathing", strategyTitle = "Box Breathing", category = "Nervous System Reset", durationMinutes = 5, completedAt = tsAgo(1)),
@@ -355,7 +357,7 @@ class ExampleRobolectricTest {
             MoodEntry(id = "m1", moodScore = 4, energyLevel = 4, sleepHours = 7.5, createdAt = tsAgo(4))
         )
 
-        val summary = WellnessGamification.aggregate(
+        val summary = WellnessPracticeAnalytics.aggregate(
             copingSessions = sessions,
             copingFavorites = favorites,
             moodEntries = moods,
@@ -366,25 +368,12 @@ class ExampleRobolectricTest {
             locale = Locale.US
         )
 
-        assertEquals(4, summary.currentCopingStreakDays)
-        assertEquals(4, summary.longestCopingStreakDays)
-        assertEquals(5, summary.currentWellnessStreakDays) // Days 0..3 coping + day 4 mood
         assertTrue(summary.practicedCopingToday)
         assertEquals(6, summary.totalCopingSessions)
         assertEquals(31, summary.totalCopingMinutes)
         assertEquals(4, summary.distinctCopingCategories)
         assertEquals(14, summary.practiceRhythm14Days.size)
-        assertTrue(summary.totalXp >= 195) // 6*25 + 1*30 + 1*15 = 195
-        assertEquals(2, summary.level)
-
-        val badgesById = summary.badges.associateBy { it.id }
-        assertTrue(badgesById.getValue("first_anchor").isUnlocked)
-        assertTrue(badgesById.getValue("breath_keeper").isUnlocked)
-        assertTrue(badgesById.getValue("steady_rhythm").isUnlocked)
-        assertTrue(badgesById.getValue("toolkit_explorer").isUnlocked)
-        assertTrue(badgesById.getValue("personal_architect").isUnlocked)
-        assertTrue(badgesById.getValue("mindful_mariner").isUnlocked)
-        assertTrue(!badgesById.getValue("week_of_calm").isUnlocked) // 4/7 streak
+        assertEquals(6, summary.daysCheckedInThisMonth) // Days 0, 1, 2, 3, 4, 6
 
         val milestonesById = summary.milestones.associateBy { it.id }
         assertTrue(milestonesById.getValue("ms_first_step").isAchieved)
@@ -392,6 +381,42 @@ class ExampleRobolectricTest {
         assertTrue(milestonesById.getValue("ms_versatile_toolkit").isAchieved)
         assertTrue(milestonesById.getValue("ms_half_hour_sanctuary").isAchieved)
         assertTrue(!milestonesById.getValue("ms_steady_harbor").isAchieved) // 6/10
+
+        // Ensure no state models contain xp, level, streak, longestStreak, or badges fields
+        val forbiddenFieldFragments = listOf("xp", "level", "streak", "badge")
+        val stateModels = listOf(
+            WellnessPracticeSummary::class.java,
+            CopingMilestone::class.java,
+            UserProfile::class.java,
+            CopingSession::class.java,
+            StructuredClinicalReport::class.java
+        )
+        stateModels.forEach { modelClass ->
+            modelClass.declaredFields.forEach { field ->
+                val name = field.name.lowercase(Locale.US)
+                forbiddenFieldFragments.forEach { forbidden ->
+                    assertTrue(
+                        "Unexpected gamified field ${modelClass.simpleName}.${field.name}",
+                        !name.contains(forbidden)
+                    )
+                }
+            }
+        }
+
+        // Verify the 30-day sample dataset clinician export contains no gamified terms
+        val repo = LocalReviewHarborRepository(nowMillis = nowCal.timeInMillis)
+        val uid = ReviewModeConfig.REVIEW_USER_ID
+        val plainExport = ReportExporter.buildPlainTextSummary(
+            daysWindow = 30,
+            moods = repo.observeMoodEntries(uid).first(),
+            medications = repo.observeMedications(uid).first(),
+            doseLogs = repo.observeDoseLogs(uid).first(),
+            journalEntries = repo.observeJournalEntries(uid).first(),
+            includeJournalExcerpts = true
+        ).lowercase(Locale.US)
+        assertTrue(!plainExport.contains("xp"))
+        assertTrue(!plainExport.contains("streak"))
+        assertTrue(!plainExport.contains("badge"))
     }
 
     @Test
@@ -685,6 +710,73 @@ class ExampleRobolectricTest {
         assertEquals("Overview", context.getString(R.string.partner_preview_overview))
         assertTrue(context.getString(R.string.partner_landing_headline).isNotBlank())
         assertTrue(context.getString(R.string.partner_landing_mission).isNotBlank())
+
+        collectJob.cancel()
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `completing breathing or grounding exercises emits calm supportive confirmation without XP, levels, or badges`() = runTest {
+        val repo = LocalReviewHarborRepository()
+        val uid = ReviewModeConfig.REVIEW_USER_ID
+        val vm = HarborViewModel(
+            repository = repo,
+            aiRepository = AiSupportRepository(),
+            currentUserId = uid,
+            startUnlockedForReview = true,
+            isReadOnlyPreview = false
+        )
+
+        val emittedMessages = mutableListOf<String>()
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.statusMessages.collect { emittedMessages.add(it) }
+        }
+
+        vm.logCopingSession(
+            strategyId = "box_breathing",
+            strategyTitle = "Box Breathing (4-4-4-4)",
+            category = "Nervous System Reset",
+            durationMinutes = 3
+        )
+        vm.logCopingSession(
+            strategyId = "grounding_54321",
+            strategyTitle = "5-4-3-2-1 Sensory Grounding",
+            category = "Grounding",
+            durationMinutes = 3
+        )
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(emittedMessages.size >= 2)
+        val breathingMsg = HarborViewModel.buildCopingCompletionMessage("Box Breathing (4-4-4-4)", "Nervous System Reset")
+        val groundingMsg = HarborViewModel.buildCopingCompletionMessage("5-4-3-2-1 Sensory Grounding", "Grounding")
+        val generalMsg = HarborViewModel.buildCopingCompletionMessage("Thought Reframing", "Cognitive Reframing")
+
+        val allFeedback = emittedMessages + listOf(breathingMsg, groundingMsg, generalMsg)
+        allFeedback.forEach { msg ->
+            val lower = msg.lowercase()
+            assertTrue(!lower.contains("xp"))
+            assertTrue(!lower.contains("level"))
+            assertTrue(!lower.contains("badge"))
+            assertTrue(!lower.contains("point"))
+        }
+
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val copingStrings = listOf(
+            context.getString(R.string.coping_mark_completed),
+            context.getString(R.string.coping_breathing_log),
+            context.getString(R.string.coping_grounding_complete),
+            context.getString(R.string.coping_completion_title),
+            context.getString(R.string.coping_completion_breathing_body),
+            context.getString(R.string.coping_completion_grounding_body),
+            context.getString(R.string.coping_completion_general_body)
+        )
+        copingStrings.forEach { text ->
+            val lower = text.lowercase()
+            assertTrue(!lower.contains("xp"))
+            assertTrue(!lower.contains("level"))
+            assertTrue(!lower.contains("badge"))
+            assertTrue(!lower.contains("point"))
+        }
 
         collectJob.cancel()
     }

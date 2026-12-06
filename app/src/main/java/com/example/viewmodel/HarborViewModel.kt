@@ -425,7 +425,7 @@ class HarborViewModel(
         }
     }
 
-    // --- Coping Strategy Practice Sessions (Gamification) ---
+    // --- Coping Strategy Practice Sessions ---
 
     fun logCopingSession(
         strategyId: String,
@@ -444,7 +444,7 @@ class HarborViewModel(
                 durationMinutes = durationMinutes,
                 reliefRating = reliefRating
             )
-            emitFeedback(result, "Completed \"$strategyTitle\" (+25 XP added to your profile).")
+            emitFeedback(result, buildCopingCompletionMessage(strategyTitle, category))
         }
     }
 
@@ -921,7 +921,23 @@ class HarborViewModel(
             generatedByModel = "Partner Preview • Sample Synthesis"
         )
 
-    private companion object {
-        const val TAG = "HarborViewModel"
+    companion object {
+        private const val TAG = "HarborViewModel"
+
+        internal fun buildCopingCompletionMessage(
+            strategyTitle: String,
+            category: String
+        ): String {
+            val cleanTitle = strategyTitle.trim().ifBlank { "Coping Practice" }
+            val normalized = "$cleanTitle $category".lowercase()
+            return when {
+                normalized.contains("breath") || normalized.contains("nervous system") ->
+                    "Completed \"$cleanTitle\". Take a slow moment to notice the steadiness of your breath."
+                normalized.contains("grounding") ->
+                    "Completed \"$cleanTitle\". You've anchored into the present moment — move forward at your own pace."
+                else ->
+                    "Completed \"$cleanTitle\". Thank you for taking a quiet moment to care for yourself."
+            }
+        }
     }
 }

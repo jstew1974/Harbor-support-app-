@@ -22,12 +22,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Psychology
@@ -41,7 +38,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -72,17 +68,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.UiState
-import com.example.model.CopingFavorite
-import com.example.model.CopingSession
 import com.example.model.DoseLog
 import com.example.model.DoseStatus
-import com.example.model.JournalEntry
 import com.example.model.Medication
 import com.example.model.MoodEntry
 import com.example.model.MoodTrendRange
-import com.example.model.UserProfile
-import com.example.model.WellnessGamification
-import com.example.ui.theme.CalmAmber
 import com.example.ui.theme.HeroOnScrim
 import com.example.ui.theme.HeroOnScrimSecondary
 import com.example.ui.theme.HeroScrimDeep
@@ -90,7 +80,6 @@ import com.example.ui.theme.MoodGoodColor
 import com.example.ui.theme.MoodGreatColor
 import com.example.ui.theme.MoodLowColor
 import com.example.ui.theme.MoodSteadyColor
-import com.example.ui.theme.WarmTerracotta
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -112,20 +101,15 @@ private val emotionOptions = listOf(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeDashboardScreen(
-    profile: UserProfile?,
     moodsState: UiState<List<MoodEntry>>,
     medicationsState: UiState<List<Medication>>,
     doseLogsState: UiState<List<DoseLog>>,
-    journalEntries: List<JournalEntry>,
-    copingFavorites: List<CopingFavorite>,
-    copingSessions: List<CopingSession>,
     lockEnabled: Boolean,
     isUnlocked: Boolean,
     onUnlockChanged: (Boolean) -> Unit,
     onLogMood: (Int, Int, Double, List<String>, String) -> Unit,
     onDeleteMood: (String) -> Unit,
     onLogDose: (Medication, DoseStatus) -> Unit,
-    onOpenProfile: () -> Unit,
     onOpenAiSupport: () -> Unit,
     onOpenCoping: () -> Unit,
     onOpenReports: () -> Unit,
@@ -168,15 +152,6 @@ fun HomeDashboardScreen(
     val moods = (moodsState as? UiState.Success)?.data.orEmpty()
     val medications = (medicationsState as? UiState.Success)?.data.orEmpty().filter { it.active }
     val doseLogs = (doseLogsState as? UiState.Success)?.data.orEmpty()
-    val gamification = remember(copingSessions, copingFavorites, moods, journalEntries, doseLogs) {
-        WellnessGamification.aggregate(
-            copingSessions = copingSessions,
-            copingFavorites = copingFavorites,
-            moodEntries = moods,
-            journalEntries = journalEntries,
-            doseLogs = doseLogs
-        )
-    }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -268,97 +243,6 @@ fun HomeDashboardScreen(
                             .weight(1f)
                             .testTag("home_open_reports_button")
                     )
-                }
-            }
-
-            // Glanceable Wellness Profile, Streaks & Badges Card
-            item {
-                Card(
-                    onClick = onOpenProfile,
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
-                    ),
-                    shape = MaterialTheme.shapes.large,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("home_profile_progress_card")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Filled.EmojiEvents,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onPrimary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                                Column {
-                                    Text(
-                                        text = "${profile?.communityAlias ?: "Your"} • Lv ${gamification.level} ${gamification.levelTitle}",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Text(
-                                        text = "${gamification.earnedBadgesCount}/${gamification.badges.size} badges • ${gamification.achievedMilestonesCount}/${gamification.milestones.size} milestones",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
-                                    )
-                                }
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.LocalFireDepartment,
-                                    contentDescription = "Coping streak",
-                                    tint = WarmTerracotta,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = "${gamification.currentCopingStreakDays}d",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = WarmTerracotta
-                                )
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Open Wellness Profile",
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                        }
-
-                        LinearProgressIndicator(
-                            progress = { gamification.levelProgress.coerceAtLeast(0.05f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(CircleShape),
-                            color = CalmAmber,
-                            trackColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.14f)
-                        )
-                    }
                 }
             }
 

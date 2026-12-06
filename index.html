@@ -1356,7 +1356,8 @@
       breathingActive: false,
       breathingTimer: null,
       breathingPhaseIdx: 0,
-      breathingSecond: 4
+      breathingSecond: 4,
+      breathingCycles: 0
     };
 
     const TOP_TABS = new Set(["today", "journal", "meds", "care", "community"]);
@@ -1407,6 +1408,7 @@
 
     function navigate(route) {
       stopBreathing();
+      state.breathingCycles = 0;
       if (TOP_TABS.has(state.route)) {
         state.previousTab = state.route;
       }
@@ -1481,9 +1483,6 @@
             <span class="top-bar-title">Harbor</span>
           </div>
           <div class="top-bar-actions">
-            <button type="button" class="icon-btn" data-nav="profile" aria-label="Wellness Profile and Badges" title="Wellness Profile & Badges">
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-            </button>
             <button type="button" class="sos-pill" data-nav="emergency" aria-label="Emergency SOS">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#BA3B3B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
               SOS
@@ -1732,11 +1731,11 @@
 
         <button type="button" class="care-card" data-nav="profile" style="background:var(--secondary-container);color:var(--on-secondary-container);border-color:transparent;">
           <div class="care-icon" style="color:var(--primary);">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c4-3 8-7 8-12a8 8 0 1 0-16 0c0 5 4 9 8 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
           </div>
           <div class="care-card-text">
-            <h3>Wellness Profile &amp; Milestones</h3>
-            <p>Track earned badges, coping strategy streaks, 14-day practice rhythm, and resilience XP.</p>
+            <h3>Wellness Profile &amp; Practice</h3>
+            <p>View your 14-day practice rhythm, monthly check-ins, coping log, and AI companion style.</p>
           </div>
         </button>
 
@@ -1928,6 +1927,11 @@
               <span class="pacer-count" id="pacerCount">${state.breathingActive ? state.breathingSecond : "4s"}</span>
             </div>
           </div>
+          <div id="pacerCalmNote" style="${state.breathingCycles > 0 ? "" : "display:none;"}background:rgba(250,247,242,0.16);border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.45;text-align:center;">
+            ${state.breathingCycles === 1
+              ? "1 breathing cycle complete &mdash; take a quiet moment to notice how your body feels."
+              : `${state.breathingCycles} breathing cycles complete &mdash; steady and unhurried. Stay as long as you'd like.`}
+          </div>
           <div class="btn-row">
             <button type="button" class="btn-tonal" id="togglePacerBtn" style="background:#FAF7F2;color:#1F4E46;">
               ${state.breathingActive ? "Pause Breathing Pacer" : "Start Breathing Preview"}
@@ -2049,35 +2053,26 @@
     function renderProfile() {
       const heatLevels = [1, 2, 0, 2, 1, 3, 2, 1, 0, 2, 3, 2, 2, 3];
       return `
-        <div class="card-pine">
-          <div class="card-header">
-            <div>
-              <span style="font-size:11.5px;font-weight:700;letter-spacing:0.05em;opacity:0.86;">SANCTUARY LEVEL 4</span>
-              <h2 style="font-family:var(--serif);font-size:22px;font-weight:600;">GentleHarbor42</h2>
-            </div>
-            <span style="font-family:var(--serif);font-size:20px;font-weight:600;">340 XP</span>
-          </div>
-          <div class="progress-track"><div class="progress-fill"></div></div>
-          <p style="font-size:12.5px;opacity:0.9;">Harbor Steward &bull; 6-day coping streak &bull; 11 guided sessions logged</p>
-        </div>
-
         <div class="card">
           <div class="card-header">
             <div class="card-title">14-Day Practice Rhythm</div>
-            <span class="muted-sm">Active 12 of 14 days</span>
+            <span class="muted-sm">12 of 14 days</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-value">16 days</div>
+              <div class="metric-label">Days checked in this month</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-value">11 sessions</div>
+              <div class="metric-label">Coping practice logged</div>
+            </div>
+          </div>
+          <div class="card-soft" style="padding:10px 12px;background:var(--secondary-container);border-color:transparent;color:var(--on-secondary-container);font-size:12.5px;font-weight:500;">
+            Nothing is lost if you miss a day.
           </div>
           <div class="heatmap-row">
             ${heatLevels.map((lvl) => `<div class="heat-cell ${lvl ? "lvl-" + lvl : ""}"></div>`).join("")}
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">Earned Milestones</div>
-          <div class="chip-row">
-            <span class="chip chip-pine">7-Day Steady Rhythm</span>
-            <span class="chip chip-pine">Mindful Breather</span>
-            <span class="chip chip-amber">Medication Anchor</span>
-            <span class="chip chip-terra">Reflective Writer</span>
           </div>
         </div>
 
@@ -2222,17 +2217,28 @@
             state.breathingSecond -= 1;
             if (state.breathingSecond <= 0) {
               state.breathingSecond = 4;
-              state.breathingPhaseIdx = (state.breathingPhaseIdx + 1) % 4;
+              const nextIdx = (state.breathingPhaseIdx + 1) % 4;
+              if (state.breathingPhaseIdx === 3 && nextIdx === 0) {
+                state.breathingCycles += 1;
+              }
+              state.breathingPhaseIdx = nextIdx;
             }
             const ring = document.getElementById("pacerRing");
             const phaseEl = document.getElementById("pacerPhase");
             const countEl = document.getElementById("pacerCount");
+            const noteEl = document.getElementById("pacerCalmNote");
             if (ring && phaseEl && countEl) {
               const phases = ["Inhale", "Hold", "Exhale", "Hold"];
               phaseEl.textContent = phases[state.breathingPhaseIdx];
               countEl.textContent = String(state.breathingSecond);
               ring.classList.toggle("expand", state.breathingPhaseIdx === 0 || state.breathingPhaseIdx === 1);
               ring.classList.toggle("contract", state.breathingPhaseIdx === 2 || state.breathingPhaseIdx === 3);
+            }
+            if (noteEl && state.breathingCycles > 0) {
+              noteEl.style.display = "block";
+              noteEl.innerHTML = state.breathingCycles === 1
+                ? "1 breathing cycle complete &mdash; take a quiet moment to notice how your body feels."
+                : `${state.breathingCycles} breathing cycles complete &mdash; steady and unhurried. Stay as long as you'd like.`;
             }
           }, 1000);
         }

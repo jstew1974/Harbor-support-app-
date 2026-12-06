@@ -631,7 +631,7 @@ class HarborRepository(
         }
     }
 
-    // --- Coping Strategy Practice Sessions (Gamification & Milestones) ---
+    // --- Coping Strategy Practice Sessions ---
 
     override fun observeCopingSessions(userId: String): Flow<List<CopingSession>> =
         safeSnapshotFlow(userId, "users/$userId/coping_sessions") {

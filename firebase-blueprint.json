@@ -117,7 +117,7 @@
     },
     "CopingSession": {
       "title": "CopingSession",
-      "description": "Completed coping strategy usage record driving streaks, badges, and milestones.",
+      "description": "Completed coping strategy usage record supporting the 14-day practice rhythm and personal reflection.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
@@ -217,7 +217,7 @@
     },
     "/users/{userId}/coping_sessions/{sessionId}": {
       "schema": { "$ref": "#/entities/CopingSession" },
-      "description": "Completed coping strategy practice sessions for streaks, badges, and milestones."
+      "description": "Completed coping strategy practice sessions for the 14-day practice rhythm and personal reflection."
     },
     "/community_posts/{postId}": {
       "schema": { "$ref": "#/entities/CommunityPost" },

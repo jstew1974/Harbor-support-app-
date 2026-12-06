@@ -2,8 +2,13 @@ package com.example.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +33,6 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Emergency
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Sms
@@ -113,9 +117,9 @@ fun CareHubScreen(
 
             item {
                 CareFeatureCard(
-                    title = "Wellness Profile & Milestones",
-                    subtitle = "Track earned badges, coping strategy streaks, 14-day practice rhythm, and resilience XP.",
-                    icon = Icons.Filled.EmojiEvents,
+                    title = "Wellness Profile & Practice",
+                    subtitle = "View your 14-day practice rhythm, monthly check-ins, coping log, and AI companion style.",
+                    icon = Icons.Outlined.Spa,
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = onOpenProfile,
@@ -212,6 +216,11 @@ private fun CareFeatureCard(
     }
 }
 
+private data class CopingCompletionNotice(
+    val practiceTitle: String,
+    val supportiveMessage: String
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CopingToolkitScreen(
@@ -233,6 +242,24 @@ fun CopingToolkitScreen(
     var breathingCycles by remember { mutableIntStateOf(0) }
     var groundingChecks by remember { mutableStateOf(List(5) { false }) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var recentCompletion by remember { mutableStateOf<CopingCompletionNotice?>(null) }
+
+    val breathingBody = stringResource(R.string.coping_completion_breathing_body)
+    val groundingBody = stringResource(R.string.coping_completion_grounding_body)
+    val generalBody = stringResource(R.string.coping_completion_general_body)
+
+    fun recordCompletion(strategyTitle: String, category: String) {
+        val normalized = "$strategyTitle $category".lowercase()
+        val body = when {
+            normalized.contains("breath") || normalized.contains("nervous system") -> breathingBody
+            normalized.contains("grounding") -> groundingBody
+            else -> generalBody
+        }
+        recentCompletion = CopingCompletionNotice(
+            practiceTitle = strategyTitle,
+            supportiveMessage = body
+        )
+    }
 
     LaunchedEffect(breathingRunning) {
         if (!breathingRunning) {
@@ -314,13 +341,77 @@ fun CopingToolkitScreen(
                 }
             }
 
-            LazyColumn(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 720.dp),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .widthIn(max = 720.dp)
             ) {
+                AnimatedVisibility(
+                    visible = recentCompletion != null,
+                    enter = fadeIn(tween(220)) + expandVertically(),
+                    exit = fadeOut(tween(180)) + shrinkVertically()
+                ) {
+                    recentCompletion?.let { notice ->
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = MaterialTheme.shapes.large,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                                .testTag("coping_completion_confirmation")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Spa,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .padding(top = 2.dp)
+                                        .size(22.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.coping_completion_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = notice.practiceTitle,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = notice.supportiveMessage,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
+                                TextButton(
+                                    onClick = { recentCompletion = null },
+                                    modifier = Modifier.testTag("coping_completion_dismiss_button")
+                                ) {
+                                    Text(stringResource(R.string.coping_completion_dismiss))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
                 item {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -417,6 +508,19 @@ fun CopingToolkitScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
+                            if (breathingCycles > 0) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = if (breathingCycles == 1) {
+                                        "1 cycle completed — stay as long as you'd like"
+                                    } else {
+                                        "$breathingCycles cycles completed — steady and unhurried"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                                    modifier = Modifier.testTag("breathing_cycles_note")
+                                )
+                            }
                             Spacer(modifier = Modifier.height(14.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -446,6 +550,7 @@ fun CopingToolkitScreen(
                                                 "Nervous System Reset",
                                                 mins
                                             )
+                                            recordCompletion("Box Breathing (4-4-4-4)", "Nervous System Reset")
                                             breathingCycles = 0
                                         }
                                     },
@@ -455,7 +560,7 @@ fun CopingToolkitScreen(
                                 ) {
                                     Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Log (+25 XP)")
+                                    Text(stringResource(R.string.coping_breathing_log))
                                 }
                             }
                         }
@@ -525,6 +630,7 @@ fun CopingToolkitScreen(
                                             "Grounding",
                                             3
                                         )
+                                        recordCompletion("5-4-3-2-1 Sensory Grounding", "Grounding")
                                         groundingChecks = List(5) { false }
                                     }
                                 },
@@ -536,9 +642,9 @@ fun CopingToolkitScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     if (completedChecks == 5) {
-                                        "Complete Grounding Check (+25 XP)"
+                                        stringResource(R.string.coping_grounding_complete)
                                     } else {
-                                        "Log Grounding Practice ($completedChecks/5 checked • +25 XP)"
+                                        stringResource(R.string.coping_grounding_log_partial, completedChecks)
                                     }
                                 )
                             }
@@ -600,6 +706,7 @@ fun CopingToolkitScreen(
                                             strategy.category,
                                             parsedMins
                                         )
+                                        recordCompletion(strategy.title, strategy.category)
                                     }
                                 },
                                 modifier = Modifier
@@ -658,6 +765,7 @@ fun CopingToolkitScreen(
                                                     custom.category,
                                                     3
                                                 )
+                                                recordCompletion(custom.title, custom.category)
                                             }
                                         },
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -678,6 +786,7 @@ fun CopingToolkitScreen(
                             }
                         }
                     }
+                }
                 }
             }
         }

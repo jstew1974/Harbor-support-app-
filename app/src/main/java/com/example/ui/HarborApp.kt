@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Emergency
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Medication
@@ -334,16 +333,6 @@ private fun HarborAuthenticatedShell(
                     TopAppBar(
                         title = { Text("Harbor", style = MaterialTheme.typography.titleLarge) },
                         actions = {
-                            IconButton(
-                                onClick = { navController.navigate(HarborRoutes.PROFILE) },
-                                modifier = Modifier.testTag("profile_top_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.EmojiEvents,
-                                    contentDescription = "Wellness Profile & Badges",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
                             FilledTonalButton(
                                 onClick = { navController.navigate(HarborRoutes.EMERGENCY) },
                                 colors = ButtonDefaults.filledTonalButtonColors(
@@ -499,20 +488,15 @@ private fun HarborAuthenticatedShell(
                     ) {
                     composable(HarborRoutes.HOME) {
                         HomeDashboardScreen(
-                            profile = (profileState as? UiState.Success)?.data,
                             moodsState = moodsState,
                             medicationsState = medsState,
                             doseLogsState = doseLogsState,
-                            journalEntries = (journalState as? UiState.Success)?.data.orEmpty(),
-                            copingFavorites = (copingFavoritesState as? UiState.Success)?.data.orEmpty(),
-                            copingSessions = (copingSessionsState as? UiState.Success)?.data.orEmpty(),
                             lockEnabled = biometricLockEnabled,
                             isUnlocked = moodUnlocked,
                             onUnlockChanged = viewModel::setMoodUnlocked,
                             onLogMood = viewModel::logMood,
                             onDeleteMood = viewModel::deleteMood,
                             onLogDose = { med, status -> viewModel.logMedicationDose(med, status) },
-                            onOpenProfile = { navController.navigate(HarborRoutes.PROFILE) },
                             onOpenAiSupport = { navController.navigate(HarborRoutes.AI_CHAT) },
                             onOpenCoping = { navController.navigate(HarborRoutes.COPING) },
                             onOpenReports = { navController.navigate(HarborRoutes.REPORTS) },
