@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,10 +27,14 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Mood
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -36,6 +42,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +59,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -97,11 +106,11 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private fun moodDescriptor(score: Double): String = when {
-    score < 1.5 -> "Struggling"
+    score < 1.5 -> "Very Low / Struggling"
     score < 2.5 -> "Low"
-    score < 3.5 -> "Steady"
+    score < 3.5 -> "Okay / Neutral"
     score < 4.5 -> "Good"
-    else -> "Peaceful"
+    else -> "Steady / Very Good"
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -123,9 +132,11 @@ fun MoodTrendsVisualization(
     }
 
     var showEnergySeries by remember { mutableStateOf(true) }
+    var showDailyTextBreakdown by remember { mutableStateOf(false) }
     var inspectedPoint by remember(selectedRange, entries) {
         mutableStateOf(summary.dailyPoints.lastOrNull())
     }
+    val chartTextSummary = remember(summary) { summary.accessibleTextSummary() }
 
     val primaryColor = MaterialTheme.colorScheme.primary
     val tertiaryColor = MaterialTheme.colorScheme.tertiary
@@ -383,41 +394,49 @@ fun MoodTrendsVisualization(
 
             val bottomSpacing = if (selectedRange == MoodTrendRange.PAST_WEEK) 1 else 6
 
-            CartesianChartHost(
-                chart = rememberCartesianChart(
-                    rememberLineCartesianLayer(
-                        lineProvider = LineCartesianLayer.LineProvider.series(
-                            if (showEnergySeries) listOf(moodLine, energyLine) else listOf(moodLine)
-                        ),
-                        rangeProvider = rangeProvider
-                    ),
-                    startAxis = VerticalAxis.rememberStart(
-                        label = rememberAxisLabelComponent(color = labelColor),
-                        guideline = dashedGrid,
-                        valueFormatter = yValueFormatter,
-                        itemPlacer = remember { VerticalAxis.ItemPlacer.step({ 1.0 }) }
-                    ),
-                    bottomAxis = HorizontalAxis.rememberBottom(
-                        label = rememberAxisLabelComponent(color = labelColor),
-                        guideline = null,
-                        valueFormatter = xValueFormatter,
-                        itemPlacer = remember(bottomSpacing) {
-                            HorizontalAxis.ItemPlacer.aligned(
-                                spacing = { bottomSpacing },
-                                shiftExtremeLines = false
-                            )
-                        }
-                    ),
-                    marker = marker,
-                    markerVisibilityListener = markerVisibilityListener
-                ),
-                modelProducer = modelProducer,
-                scrollState = rememberVicoScrollState(scrollEnabled = false),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(212.dp)
-                    .testTag("mood_vico_chart")
-            )
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "Mood and Sleep Rhythm chart. $chartTextSummary"
+                    }
+            ) {
+                CartesianChartHost(
+                    chart = rememberCartesianChart(
+                        rememberLineCartesianLayer(
+                            lineProvider = LineCartesianLayer.LineProvider.series(
+                                if (showEnergySeries) listOf(moodLine, energyLine) else listOf(moodLine)
+                            ),
+                            rangeProvider = rangeProvider
+                        ),
+                        startAxis = VerticalAxis.rememberStart(
+                            label = rememberAxisLabelComponent(color = labelColor),
+                            guideline = dashedGrid,
+                            valueFormatter = yValueFormatter,
+                            itemPlacer = remember { VerticalAxis.ItemPlacer.step({ 1.0 }) }
+                        ),
+                        bottomAxis = HorizontalAxis.rememberBottom(
+                            label = rememberAxisLabelComponent(color = labelColor),
+                            guideline = null,
+                            valueFormatter = xValueFormatter,
+                            itemPlacer = remember(bottomSpacing) {
+                                HorizontalAxis.ItemPlacer.aligned(
+                                    spacing = { bottomSpacing },
+                                    shiftExtremeLines = false
+                                )
+                            }
+                        ),
+                        marker = marker,
+                        markerVisibilityListener = markerVisibilityListener
+                    ),
+                    modelProducer = modelProducer,
+                    scrollState = rememberVicoScrollState(scrollEnabled = false),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(212.dp)
+                        .testTag("mood_vico_chart")
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -425,6 +444,15 @@ fun MoodTrendsVisualization(
             text = stringResource(R.string.mood_trends_tap_hint),
             style = MaterialTheme.typography.labelSmall,
             color = labelColor
+        )
+
+        // Concise Readable Text Alternative & Screen-Reader Summary
+        Spacer(modifier = Modifier.height(10.dp))
+        MoodChartTextSummaryCard(
+            summaryText = chartTextSummary,
+            dailyPoints = summary.dailyPoints,
+            expanded = showDailyTextBreakdown,
+            onToggleExpanded = { showDailyTextBreakdown = !showDailyTextBreakdown }
         )
 
         // Selected Day Interactive Inspector Card
@@ -436,6 +464,109 @@ fun MoodTrendsVisualization(
         // Mood Distribution Bar (Scores 1..5)
         Spacer(modifier = Modifier.height(12.dp))
         MoodDistributionBar(summary = summary)
+    }
+}
+
+@Composable
+private fun MoodChartTextSummaryCard(
+    summaryText: String,
+    dailyPoints: List<DailyMoodPoint>,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("mood_chart_text_summary")
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Description,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.mood_trends_text_summary_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+                if (dailyPoints.isNotEmpty()) {
+                    TextButton(
+                        onClick = onToggleExpanded,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.testTag("toggle_chart_daily_breakdown")
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (expanded) R.string.mood_trends_hide_daily_breakdown
+                                else R.string.mood_trends_show_daily_breakdown
+                            ),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Icon(
+                            imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = summaryText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.testTag("mood_chart_text_summary_body")
+            )
+            AnimatedVisibility(visible = expanded) {
+                Column(
+                    modifier = Modifier.padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    dailyPoints.asReversed().forEach { pt ->
+                        val moodVal = String.format(Locale.US, "%.1f", pt.avgMood)
+                        val sleepVal = String.format(Locale.US, "%.1f", pt.avgSleepHours)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = "${pt.fullDateLabel}: mood $moodVal out of 5, ${moodDescriptor(pt.avgMood)}, sleep $sleepVal hours."
+                                },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = pt.fullDateLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = "$moodVal/5 (${moodDescriptor(pt.avgMood)}) • ${sleepVal}h sleep",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -650,7 +781,17 @@ private fun MoodDistributionBar(summary: MoodTrendSummary) {
     val total = summary.totalCheckIns
     if (total <= 0) return
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val lowCount = (summary.moodDistribution[1] ?: 0) + (summary.moodDistribution[2] ?: 0)
+    val midCount = summary.moodDistribution[3] ?: 0
+    val highCount = (summary.moodDistribution[4] ?: 0) + (summary.moodDistribution[5] ?: 0)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Mood balance for ${summary.range.label}: $lowCount very low or low, $midCount okay or neutral, and $highCount good to very good out of $total check-ins."
+            }
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -694,17 +835,17 @@ private fun MoodDistributionBar(summary: MoodTrendSummary) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Low (1–2): ${(summary.moodDistribution[1] ?: 0) + (summary.moodDistribution[2] ?: 0)}",
+                text = "Low (1–2): $lowCount",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Steady (3): ${summary.moodDistribution[3] ?: 0}",
+                text = "Okay (3): $midCount",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Good–Peaceful (4–5): ${(summary.moodDistribution[4] ?: 0) + (summary.moodDistribution[5] ?: 0)}",
+                text = "Good–Steady (4–5): $highCount",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -804,8 +945,18 @@ fun AdherenceRingChart(
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val activeColor = MaterialTheme.colorScheme.primary
 
+    val adherenceA11y = if (totalCount > 0) {
+        "Medication adherence chart: $pct percent, $takenCount of $totalCount logged doses taken."
+    } else {
+        "Medication adherence chart: No doses logged yet."
+    }
+
     Box(
-        modifier = modifier.size(88.dp),
+        modifier = modifier
+            .size(88.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = adherenceA11y
+            },
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {

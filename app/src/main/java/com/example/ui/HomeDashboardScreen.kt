@@ -73,6 +73,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.UiState
@@ -94,11 +96,19 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 private val moodLabels = mapOf(
-    1 to "Struggling",
+    1 to "Very Low / Struggling",
     2 to "Low",
-    3 to "Steady",
+    3 to "Okay / Neutral",
     4 to "Good",
-    5 to "Peaceful"
+    5 to "Steady / Very Good"
+)
+
+private val moodShortLabels = mapOf(
+    1 to "Very Low",
+    2 to "Low",
+    3 to "Okay",
+    4 to "Good",
+    5 to "Steady"
 )
 
 private val emotionOptions = listOf(
@@ -303,6 +313,13 @@ fun HomeDashboardScreen(
                         }
                         Spacer(modifier = Modifier.height(14.dp))
 
+                        val moodScaleWordPairs = mapOf(
+                            1 to (stringResource(R.string.mood_scale_1_short) to stringResource(R.string.mood_scale_1_sub)),
+                            2 to (stringResource(R.string.mood_scale_2_short) to stringResource(R.string.mood_scale_2_sub)),
+                            3 to (stringResource(R.string.mood_scale_3_short) to stringResource(R.string.mood_scale_3_sub)),
+                            4 to (stringResource(R.string.mood_scale_4_short) to stringResource(R.string.mood_scale_4_sub)),
+                            5 to (stringResource(R.string.mood_scale_5_short) to stringResource(R.string.mood_scale_5_sub))
+                        )
                         val moodA11yLabels = mapOf(
                             1 to stringResource(R.string.mood_a11y_1),
                             2 to stringResource(R.string.mood_a11y_2),
@@ -315,16 +332,19 @@ fun HomeDashboardScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .selectableGroup(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             (1..5).forEach { score ->
                                 val isSelected = selectedMood == score
                                 val scoreColor = moodScoreColor(score)
+                                val (primaryWord, secondaryWord) = moodScaleWordPairs[score]
+                                    ?: (moodShortLabels[score].orEmpty() to "")
                                 val a11yDescription = moodA11yLabels[score]
                                     ?: "Mood $score of 5: ${moodLabels[score].orEmpty()}"
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
+                                        .weight(1f)
                                         .clip(MaterialTheme.shapes.small)
                                         .semantics(mergeDescendants = true) {
                                             role = Role.RadioButton
@@ -334,7 +354,7 @@ fun HomeDashboardScreen(
                                         .clickable {
                                             if (isReadOnlyPreview) onReadOnlyBlocked() else selectedMood = score
                                         }
-                                        .padding(4.dp)
+                                        .padding(vertical = 4.dp, horizontal = 2.dp)
                                         .testTag("mood_score_$score")
                                 ) {
                                     Surface(
@@ -351,14 +371,46 @@ fun HomeDashboardScreen(
                                             )
                                         }
                                     }
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(5.dp))
                                     Text(
-                                        text = moodLabels[score].orEmpty(),
+                                        text = primaryWord,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isSelected) scoreColor else MaterialTheme.colorScheme.onSurfaceVariant
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = if (isSelected) scoreColor else MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                    if (secondaryWord.isNotBlank()) {
+                                        Text(
+                                            text = secondaryWord,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isSelected) scoreColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("selected_mood_readout")
+                        ) {
+                            Text(
+                                text = "Selected: $selectedMood/5 — ${moodLabels[selectedMood].orEmpty()}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
                         }
 
                         if (selectedMood == 1) {
@@ -788,23 +840,36 @@ private fun MoodEntryRow(entry: MoodEntry, onDelete: () -> Unit) {
                     },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    color = badgeColor,
-                    shape = CircleShape,
-                    modifier = Modifier.size(40.dp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.widthIn(min = 52.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "${entry.moodScore}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
-                        )
+                    Surface(
+                        color = badgeColor,
+                        shape = CircleShape,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "${entry.moodScore}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White
+                            )
+                        }
                     }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = moodShortLabels[entry.moodScore.toInt()] ?: moodTitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = badgeColor,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
+                    )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "$moodTitle • Energy ${entry.energyLevel}/5 • Sleep ${entry.sleepHours}h",
+                        text = "$moodTitle (${entry.moodScore}/5) • Sleep ${entry.sleepHours}h",
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(

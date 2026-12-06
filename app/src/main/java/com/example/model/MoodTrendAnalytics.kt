@@ -40,7 +40,39 @@ data class MoodTrendSummary(
     val lowestDay: DailyMoodPoint?,
     val moodDistribution: Map<Int, Int>,
     val topEmotions: List<Pair<String, Int>>
-)
+) {
+    /**
+     * Concise, human-readable and screen-reader-friendly summary of the chart trend
+     * (e.g., "Past 7 days: Average mood 3.9/5, average sleep 7.1 hours, lowest day 3/5, highest day 5/5").
+     */
+    fun accessibleTextSummary(): String {
+        val periodLabel = "Past ${range.days} days"
+        if (dailyPoints.isEmpty() || averageMood == null) {
+            return "$periodLabel: No mood check-ins logged yet."
+        }
+        val avgMoodFormatted = String.format(Locale.US, "%.1f", averageMood)
+        val parts = mutableListOf("Average mood $avgMoodFormatted/5")
+        if (averageSleepHours != null) {
+            parts.add("average sleep ${String.format(Locale.US, "%.1f", averageSleepHours)} hours")
+        }
+        lowestDay?.let { low ->
+            parts.add("lowest day ${formatMoodScoreCompact(low.avgMood)}/5 (${low.axisLabel})")
+        }
+        highestDay?.let { high ->
+            parts.add("highest day ${formatMoodScoreCompact(high.avgMood)}/5 (${high.axisLabel})")
+        }
+        return "$periodLabel: ${parts.joinToString(", ")}."
+    }
+
+    private fun formatMoodScoreCompact(score: Double): String {
+        val rounded = kotlin.math.round(score * 10.0) / 10.0
+        return if (kotlin.math.abs(rounded - kotlin.math.round(rounded)) < 0.05) {
+            kotlin.math.round(rounded).toInt().toString()
+        } else {
+            String.format(Locale.US, "%.1f", rounded)
+        }
+    }
+}
 
 object MoodTrendAnalytics {
 

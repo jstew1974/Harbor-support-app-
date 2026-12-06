@@ -1046,8 +1046,92 @@
     }
 
     .mood-radio-btn .mood-lbl {
-      font-size: 10.5px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    .mood-radio-btn .mood-sub {
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--muted);
+      line-height: 1.1;
+      text-align: center;
+    }
+
+    .mood-radio-btn.selected .mood-sub {
+      color: var(--on-primary-container);
+      opacity: 0.88;
+    }
+
+    .mood-selected-readout {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
       font-weight: 600;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .chart-summary-box {
+      background: #EEF6F3;
+      border: 1px solid #CFE3DC;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chart-summary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chart-summary-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.02em;
+    }
+
+    .chart-summary-toggle {
+      background: transparent;
+      border: none;
+      color: var(--primary);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-family: inherit;
+    }
+
+    .chart-summary-text {
+      font-size: 12.5px;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .chart-daily-list {
+      border-top: 1px solid #CFE3DC;
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--ink);
+    }
+
+    .chart-daily-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .safety-plan-block {
@@ -1492,18 +1576,24 @@
     };
 
     const MOOD_META = [
-      { score: 1, label: "Struggling", a11y: "Mood 1 of 5: Struggling. Very difficult moment; selecting opens guided safety support." },
-      { score: 2, label: "Low", a11y: "Mood 2 of 5: Low. Heavy or drained." },
-      { score: 3, label: "Steady", a11y: "Mood 3 of 5: Steady. Balanced or neutral." },
-      { score: 4, label: "Good", a11y: "Mood 4 of 5: Good. Positive and grounded." },
-      { score: 5, label: "Peaceful", a11y: "Mood 5 of 5: Peaceful. Calm and restored." }
+      { score: 1, label: "Very Low", sub: "Struggling", fullLabel: "Very Low / Struggling", a11y: "Mood 1 of 5: Very Low / Struggling. Very difficult moment; selecting opens guided safety support." },
+      { score: 2, label: "Low", sub: "Drained", fullLabel: "Low", a11y: "Mood 2 of 5: Low. Heavy or drained." },
+      { score: 3, label: "Okay", sub: "Neutral", fullLabel: "Okay / Neutral", a11y: "Mood 3 of 5: Okay / Neutral. Balanced or even." },
+      { score: 4, label: "Good", sub: "Grounded", fullLabel: "Good", a11y: "Mood 4 of 5: Good. Positive and grounded." },
+      { score: 5, label: "Steady", sub: "Very Good", fullLabel: "Steady / Very Good", a11y: "Mood 5 of 5: Steady / Very Good. Calm and restored." }
     ];
+
+    function moodWordFor(score) {
+      const found = MOOD_META.find((m) => m.score === Math.round(score));
+      return found ? found.fullLabel : "Mood";
+    }
 
     const state = {
       inDemo: false,
       route: "today",
       previousTab: "today",
       chartRange: "7d",
+      showChartDetails: false,
       communityFilter: "All",
       copingFilter: "All",
       revealedWarnings: new Set(),
@@ -1606,7 +1696,27 @@
       screenBody.scrollTop = 0;
     }
 
-    function renderMoodChartSvg(points) {
+    function buildChartSummary(points, range) {
+      const period = range === "7d" ? "Past 7 days" : "Past 30 days";
+      if (!points || points.length === 0) {
+        return {
+          avgMoodNum: "—",
+          avgSleepNum: "—",
+          text: `${period}: No mood check-ins logged yet.`
+        };
+      }
+      const avgMood = (points.reduce((sum, p) => sum + p.mood, 0) / points.length).toFixed(1);
+      const avgSleep = (points.reduce((sum, p) => sum + p.sleep, 0) / points.length).toFixed(1);
+      const lowest = points.reduce((min, p) => (p.mood < min.mood ? p : min), points[0]);
+      const highest = points.reduce((max, p) => (p.mood > max.mood ? p : max), points[0]);
+      return {
+        avgMoodNum: avgMood,
+        avgSleepNum: avgSleep,
+        text: `${period}: Average mood ${avgMood}/5, average sleep ${avgSleep} hours, lowest day ${lowest.mood}/5 (${lowest.day}), highest day ${highest.mood}/5 (${highest.day}).`
+      };
+    }
+
+    function renderMoodChartSvg(points, chartSummaryText) {
       const w = 360;
       const h = 132;
       const padL = 24;
@@ -1641,9 +1751,12 @@
         .map((c) => `<text x="${c.x.toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#525E5A">${c.label}</text>`).join("");
 
       const dots = moodCoords.map((c) => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#1F4E46" stroke="#FFFFFF" stroke-width="2" />`).join("");
+      const ariaSummary = `Mood and Sleep Rhythm chart. ${chartSummaryText || "Mood and sleep trend."}`;
 
       return `
-        <svg viewBox="0 0 ${w} ${h}" width="100%" height="132" role="img" aria-label="Mood and sleep trend chart">
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="132" role="img" aria-label="${ariaSummary}">
+          <title>Mood and Sleep Rhythm Chart</title>
+          <desc>${ariaSummary}</desc>
           <defs>
             <linearGradient id="moodAreaGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#1F4E46" stop-opacity="0.22" />
@@ -1708,19 +1821,27 @@
       const points = state.chartRange === "7d"
         ? DATA.moods7d
         : [...DATA.moods30dExtra.slice().reverse(), ...DATA.moods7d];
-      const avgMood = state.chartRange === "7d" ? "3.9 / 5" : "3.67 / 5";
-      const avgSleep = state.chartRange === "7d" ? "7.1 hrs" : "6.8 hrs";
+      const chartSummary = buildChartSummary(points, state.chartRange);
+      const avgMood = `${chartSummary.avgMoodNum} / 5`;
+      const avgSleep = `${chartSummary.avgSleepNum} hrs`;
 
       const recentMoodCards = [...DATA.moods7d].reverse().map((m) => `
         <div class="card-soft" style="padding:13px 14px;gap:6px;">
           <div class="card-header">
             <strong style="font-size:13.5px;">${m.day}</strong>
-            <span class="chip chip-pine">Mood ${m.mood}/5 &bull; Sleep ${m.sleep}h</span>
+            <span class="chip chip-pine">Mood ${m.mood}/5 (${moodWordFor(m.mood)}) &bull; Sleep ${m.sleep}h</span>
           </div>
           <div class="chip-row">
             ${m.emotions.map((e) => `<span class="chip" style="padding:3px 9px;font-size:11.5px;">${e}</span>`).join("")}
           </div>
           <p class="muted-sm">${m.note}</p>
+        </div>
+      `).join("");
+
+      const dailyChartRows = [...points].reverse().map((p) => `
+        <div class="chart-daily-row">
+          <strong>${p.day}</strong>
+          <span>${p.mood}/5 (${moodWordFor(p.mood)}) &bull; ${p.sleep.toFixed(1)}h sleep</span>
         </div>
       `).join("");
 
@@ -1749,7 +1870,7 @@
               <div class="card-title">How is your mind feeling right now?</div>
             </div>
           </div>
-          <div class="mood-radio-row" role="radiogroup" aria-label="Mood rating from 1 Struggling to 5 Peaceful">
+          <div class="mood-radio-row" role="radiogroup" aria-label="Mood rating from 1 Very Low or Struggling to 5 Steady or Very Good">
             ${MOOD_META.map((m) => `
               <button type="button"
                 class="mood-radio-btn ${state.selectedMoodPreview === m.score ? "selected" : ""}"
@@ -1759,10 +1880,14 @@
                 data-mood-select="${m.score}">
                 <span class="mood-num">${m.score}</span>
                 <span class="mood-lbl">${m.label}</span>
+                <span class="mood-sub">${m.sub}</span>
               </button>
             `).join("")}
           </div>
-          <p class="muted-sm" style="margin-top:2px;">Selecting <strong>1 (Struggling)</strong> automatically opens calm, 4-step safety support.</p>
+          <div class="mood-selected-readout" aria-live="polite">
+            Selected: ${state.selectedMoodPreview}/5 &mdash; ${moodWordFor(state.selectedMoodPreview)}
+          </div>
+          <p class="muted-sm" style="margin-top:2px;">Selecting <strong>1 (Very Low / Struggling)</strong> automatically opens calm, 4-step safety support.</p>
           <button type="button" class="btn-outline" data-open-safety="checkin" style="width:100%;min-height:46px;font-size:13px;">
             I feel unsafe &mdash; Get guided support
           </button>
@@ -1779,10 +1904,20 @@
               <button type="button" class="filter-chip ${state.chartRange === "30d" ? "active" : ""}" data-range="30d" style="min-height:32px;padding:4px 11px;">30D</button>
             </div>
           </div>
-          ${renderMoodChartSvg(points)}
+          ${renderMoodChartSvg(points, chartSummary.text)}
           <div style="display:flex;gap:14px;font-size:11.5px;color:var(--muted);">
             <span><strong style="color:#1F4E46;">&#9679;</strong> Mood (1&ndash;5)</span>
             <span><strong style="color:#B85D43;">- -</strong> Sleep Hours</span>
+          </div>
+          <div class="chart-summary-box" role="region" aria-label="Chart text summary">
+            <div class="chart-summary-header">
+              <span class="chart-summary-title">Chart Text Summary</span>
+              <button type="button" class="chart-summary-toggle" data-toggle-chart-details="true" aria-expanded="${state.showChartDetails ? "true" : "false"}">
+                ${state.showChartDetails ? "Hide daily values" : "Show daily values"}
+              </button>
+            </div>
+            <p class="chart-summary-text">${chartSummary.text}</p>
+            ${state.showChartDetails ? `<div class="chart-daily-list">${dailyChartRows}</div>` : ""}
           </div>
           <div class="metrics-grid">
             <div class="metric-box">
@@ -2645,6 +2780,13 @@
       const rangeBtn = e.target.closest("[data-range]");
       if (rangeBtn) {
         state.chartRange = rangeBtn.dataset.range;
+        render();
+        return;
+      }
+
+      const chartDetailsToggle = e.target.closest("[data-toggle-chart-details]");
+      if (chartDetailsToggle) {
+        state.showChartDetails = !state.showChartDetails;
         render();
         return;
       }

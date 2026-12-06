@@ -39,6 +39,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -338,6 +341,14 @@ private fun PracticeRhythmRow(
                 else -> null
             }
 
+            val dayA11y = buildString {
+                append(if (tile.isToday) "Today, ${tile.shortDateLabel}" else tile.shortDateLabel)
+                append(": ${tile.copingSessionCount} coping ")
+                append(if (tile.copingSessionCount == 1) "session" else "sessions")
+                append(", ${tile.otherWellnessCount} wellness ")
+                append(if (tile.otherWellnessCount == 1) "check-in" else "check-ins")
+            }
+
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = bgColor,
@@ -346,6 +357,10 @@ private fun PracticeRhythmRow(
                     .weight(1f)
                     .height(48.dp)
                     .clip(RoundedCornerShape(10.dp))
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = dayA11y
+                        selected = isSelected
+                    }
                     .clickable { onSelect(tile) }
             ) {
                 Column(
