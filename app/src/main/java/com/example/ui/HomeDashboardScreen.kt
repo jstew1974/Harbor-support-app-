@@ -460,8 +460,9 @@ fun HomeDashboardScreen(
                         Slider(
                             value = energySlider,
                             onValueChange = {
-                                if (isReadOnlyPreview) onReadOnlyBlocked() else energySlider = it
+                                if (!isReadOnlyPreview) energySlider = it
                             },
+                            enabled = !isReadOnlyPreview,
                             valueRange = 1f..5f,
                             steps = 3,
                             modifier = Modifier.semantics {
@@ -477,8 +478,9 @@ fun HomeDashboardScreen(
                         Slider(
                             value = sleepSlider,
                             onValueChange = {
-                                if (isReadOnlyPreview) onReadOnlyBlocked() else sleepSlider = it
+                                if (!isReadOnlyPreview) sleepSlider = it
                             },
+                            enabled = !isReadOnlyPreview,
                             valueRange = 0f..14f,
                             modifier = Modifier.semantics {
                                 contentDescription = "Sleep last night slider, currently $roundedSleepLabel hours"
@@ -515,7 +517,7 @@ fun HomeDashboardScreen(
                         OutlinedTextField(
                             value = moodNote,
                             onValueChange = {
-                                if (isReadOnlyPreview) onReadOnlyBlocked() else moodNote = it.take(1000)
+                                if (!isReadOnlyPreview) moodNote = it.take(1000)
                             },
                             readOnly = isReadOnlyPreview,
                             label = {

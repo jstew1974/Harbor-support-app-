@@ -32,6 +32,7 @@ import com.example.notifications.MedicationScheduler
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,7 +56,10 @@ class HarborViewModel(
     val isReadOnlyPreview: Boolean = false
 ) : ViewModel() {
 
-    private val _statusMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    private val _statusMessages = MutableSharedFlow<String>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
     val statusMessages: SharedFlow<String> = _statusMessages.asSharedFlow()
 
     val userProfile: StateFlow<UiState<UserProfile?>> = repository.observeUserProfile(currentUserId)
@@ -186,7 +190,12 @@ class HarborViewModel(
         }
     }
 
+    private var lastReadOnlyNoticeMs: Long = 0L
+
     fun notifyReadOnlyBlocked() {
+        val now = System.currentTimeMillis()
+        if (now - lastReadOnlyNoticeMs < READ_ONLY_NOTICE_COOLDOWN_MS) return
+        lastReadOnlyNoticeMs = now
         _statusMessages.tryEmit(ReviewModeConfig.READ_ONLY_LOCK_MESSAGE)
     }
 
@@ -966,6 +975,7 @@ class HarborViewModel(
 
     companion object {
         private const val TAG = "HarborViewModel"
+        private const val READ_ONLY_NOTICE_COOLDOWN_MS = 2600L
 
         internal fun buildCopingCompletionMessage(
             strategyTitle: String,

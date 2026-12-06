@@ -38,6 +38,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -96,6 +97,8 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withTimeoutOrNull
 
 object HarborRoutes {
     const val HOME = "home"
@@ -248,9 +251,15 @@ private fun HarborAuthenticatedShell(
     )
 
     LaunchedEffect(viewModel) {
-        viewModel.statusMessages.collect { message ->
+        viewModel.statusMessages.collectLatest { message ->
             snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(message)
+            withTimeoutOrNull(2500L) {
+                snackbarHostState.showSnackbar(
+                    message = message,
+                    duration = SnackbarDuration.Short
+                )
+            }
+            snackbarHostState.currentSnackbarData?.dismiss()
         }
     }
 
@@ -315,6 +324,7 @@ private fun HarborAuthenticatedShell(
     val showTopChrome = currentRoute in topDestinations.map { it.route }
 
     fun navigateTop(route: String) {
+        snackbarHostState.currentSnackbarData?.dismiss()
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 saveState = true

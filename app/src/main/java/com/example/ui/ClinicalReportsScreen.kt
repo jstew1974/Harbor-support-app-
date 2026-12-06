@@ -336,7 +336,7 @@ fun ClinicalReportsScreen(
                             OutlinedTextField(
                                 value = patientLabel,
                                 onValueChange = {
-                                    if (isReadOnlyPreview) onReadOnlyBlocked() else patientLabel = it.take(60)
+                                    if (!isReadOnlyPreview) patientLabel = it.take(60)
                                 },
                                 readOnly = isReadOnlyPreview,
                                 label = {
@@ -354,7 +354,7 @@ fun ClinicalReportsScreen(
                             OutlinedTextField(
                                 value = clinicianName,
                                 onValueChange = {
-                                    if (isReadOnlyPreview) onReadOnlyBlocked() else clinicianName = it.take(60)
+                                    if (!isReadOnlyPreview) clinicianName = it.take(60)
                                 },
                                 readOnly = isReadOnlyPreview,
                                 label = {

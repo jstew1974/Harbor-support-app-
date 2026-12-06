@@ -335,7 +335,7 @@ fun AiSupportChatScreen(
                     OutlinedTextField(
                         value = inputText,
                         onValueChange = {
-                            if (isReadOnlyPreview) onReadOnlyBlocked() else inputText = it
+                            if (!isReadOnlyPreview) inputText = it
                         },
                         readOnly = isReadOnlyPreview,
                         placeholder = {

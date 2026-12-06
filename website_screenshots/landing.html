@@ -1575,11 +1575,26 @@
     const safetyModal = document.getElementById("safetyModal");
     const lockToast = document.getElementById("lockToast");
     let toastTimeout = null;
+    let lastLockToastAt = 0;
+
+    function hideLockToast() {
+      clearTimeout(toastTimeout);
+      toastTimeout = null;
+      lockToast.classList.remove("visible");
+    }
 
     function showLockToast() {
+      const now = Date.now();
+      if (now - lastLockToastAt < 2500 && lockToast.classList.contains("visible")) {
+        return;
+      }
+      lastLockToastAt = now;
       lockToast.classList.add("visible");
       clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => lockToast.classList.remove("visible"), 2600);
+      toastTimeout = setTimeout(() => {
+        lockToast.classList.remove("visible");
+        toastTimeout = null;
+      }, 2500);
     }
 
     function stopBreathing() {
@@ -1632,6 +1647,7 @@
     function openLanding() {
       stopBreathing();
       closeSafetyPathway();
+      hideLockToast();
       state.inDemo = false;
       demoView.classList.add("hidden");
       landingView.classList.remove("hidden");
@@ -1646,6 +1662,7 @@
 
     function navigate(route) {
       stopBreathing();
+      hideLockToast();
       state.breathingCycles = 0;
       if (TOP_TABS.has(state.route)) {
         state.previousTab = state.route;
