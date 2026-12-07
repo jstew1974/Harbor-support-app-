@@ -136,9 +136,10 @@ fun SafetyPathwayDialog(
     onReadOnlyBlocked: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    var currentStep by rememberSaveable { mutableIntStateOf(1) }
+    val initialStep = if (trigger == "phq9_item9") 2 else 1
+    var currentStep by rememberSaveable(trigger) { mutableIntStateOf(initialStep) }
     var showEditSafetyPlanDialog by remember { mutableStateOf(false) }
-    var keep988Pinned by rememberSaveable { mutableStateOf(false) }
+    var keep988Pinned by rememberSaveable(trigger) { mutableStateOf(trigger == "phq9_item9") }
     var followUpSelection by rememberSaveable { mutableStateOf<String?>(null) }
 
     // 60-second Box Breathing inline state (Step 1)
@@ -208,8 +209,11 @@ fun SafetyPathwayDialog(
                             )
                             Text(
                                 text = stringResource(
-                                    if (trigger == "low_mood") R.string.safety_pathway_subtitle_low_mood
-                                    else R.string.safety_pathway_subtitle_manual
+                                    when (trigger) {
+                                        "phq9_item9" -> R.string.safety_pathway_subtitle_phq9_item9
+                                        "low_mood" -> R.string.safety_pathway_subtitle_low_mood
+                                        else -> R.string.safety_pathway_subtitle_manual
+                                    }
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -315,25 +319,40 @@ fun SafetyPathwayDialog(
                             }
                         )
 
-                        2 -> SafetyPathwayStep2CrisisResources(
-                            showPinnedReassurance = keep988Pinned,
-                            onCall988 = {
-                                if (isReadOnlyPreview) onReadOnlyBlocked()
-                                else launchDialerSafely(context, "988")
-                            },
-                            onText988 = {
-                                if (isReadOnlyPreview) onReadOnlyBlocked()
-                                else launchSmsSafely(context, "988")
-                            },
-                            onText741741 = {
-                                if (isReadOnlyPreview) onReadOnlyBlocked()
-                                else launchSmsSafely(context, "741741", "HOME")
-                            },
-                            onCall911 = {
-                                if (isReadOnlyPreview) onReadOnlyBlocked()
-                                else launchDialerSafely(context, "911")
+                        2 -> {
+                            val primaryContact = remember(contacts) {
+                                contacts.firstOrNull { it.primaryContact } ?: contacts.firstOrNull()
                             }
-                        )
+                            SafetyPathwayStep2CrisisResources(
+                                showPinnedReassurance = keep988Pinned,
+                                primaryContact = primaryContact,
+                                onCall988 = {
+                                    if (isReadOnlyPreview) onReadOnlyBlocked()
+                                    else launchDialerSafely(context, "988")
+                                },
+                                onText988 = {
+                                    if (isReadOnlyPreview) onReadOnlyBlocked()
+                                    else launchSmsSafely(context, "988")
+                                },
+                                onText741741 = {
+                                    if (isReadOnlyPreview) onReadOnlyBlocked()
+                                    else launchSmsSafely(context, "741741", "HOME")
+                                },
+                                onCall911 = {
+                                    if (isReadOnlyPreview) onReadOnlyBlocked()
+                                    else launchDialerSafely(context, "911")
+                                },
+                                onCallPrimaryContact = { phone ->
+                                    if (isReadOnlyPreview) onReadOnlyBlocked()
+                                    else launchDialerSafely(context, phone)
+                                },
+                                onTextPrimaryContact = { phone ->
+                                    if (isReadOnlyPreview) onReadOnlyBlocked()
+                                    else launchSmsSafely(context, phone, TRUSTED_CONTACT_PREFILLED_SMS)
+                                },
+                                onOpenEmergencyScreen = onOpenEmergencyScreen
+                            )
+                        }
 
                         3 -> {
                             Text(
@@ -668,10 +687,14 @@ private fun SafetyPathwayStep1Grounding(
 @Composable
 private fun SafetyPathwayStep2CrisisResources(
     showPinnedReassurance: Boolean = false,
+    primaryContact: EmergencyContact? = null,
     onCall988: () -> Unit,
     onText988: () -> Unit,
     onText741741: () -> Unit,
-    onCall911: () -> Unit
+    onCall911: () -> Unit,
+    onCallPrimaryContact: (String) -> Unit = {},
+    onTextPrimaryContact: (String) -> Unit = {},
+    onOpenEmergencyScreen: () -> Unit = {}
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
@@ -764,6 +787,92 @@ private fun SafetyPathwayStep2CrisisResources(
                         text = stringResource(R.string.safety_pathway_call_911),
                         color = OnCrisisCoralContainer
                     )
+                }
+            }
+        }
+
+        // Immediate 1-tap access to the user's saved emergency contact right alongside 988
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("safety_step2_emergency_contact_card"),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.People,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column {
+                        Text(
+                            text = if (primaryContact != null) {
+                                "Saved Emergency Contact • ${primaryContact.name}"
+                            } else {
+                                "Saved Emergency Contact"
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = if (primaryContact != null) {
+                                "${primaryContact.relationship} • ${primaryContact.phoneNumber}"
+                            } else {
+                                "Add a trusted person for 1-tap calling or pre-filled support texting."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (primaryContact != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { onCallPrimaryContact(primaryContact.phoneNumber) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("safety_step2_call_contact_button")
+                        ) {
+                            Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Call ${primaryContact.name.substringBefore(" ")}")
+                        }
+                        FilledTonalButton(
+                            onClick = { onTextPrimaryContact(primaryContact.phoneNumber) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("safety_step2_text_contact_button")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Text Support")
+                        }
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = onOpenEmergencyScreen,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Add Emergency Contact")
+                    }
                 }
             }
         }

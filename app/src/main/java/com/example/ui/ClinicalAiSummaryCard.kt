@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.model.ClinicalScalesAnalytics
 import com.example.model.StructuredClinicalReport
 import java.util.Locale
 
@@ -296,6 +297,45 @@ fun ClinicalAiSummaryCard(
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
+
+                // Standardized Clinical Scales (from structured JSON output)
+                report.clinicalScales?.takeIf { it.hasAnyData }?.let { scales ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("clinical_ai_scales_strip")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Standardized Clinical Scales",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                            Text(
+                                text = "PHQ-9: ${scales.phq9Latest?.let { "$it/27 (${scales.phq9SeverityBand})" } ?: "Not recorded"} • ${ClinicalScalesAnalytics.formatDeltaLabel(scales.phq9Baseline, scales.phq9Latest)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                            Text(
+                                text = "GAD-7: ${scales.gad7Latest?.let { "$it/21 (${scales.gad7SeverityBand})" } ?: "Not recorded"} • ${ClinicalScalesAnalytics.formatDeltaLabel(scales.gad7Baseline, scales.gad7Latest)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                            Text(
+                                text = "Item 9 Safety Status: ${scales.item9StatusLabel()}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
 
                 // Mood Metrics Section
                 Row(

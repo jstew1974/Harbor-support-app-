@@ -91,6 +91,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun CareHubScreen(
     onOpenProfile: () -> Unit,
+    onOpenClinicalCheckIns: () -> Unit,
     onOpenAiSupport: () -> Unit,
     onOpenCoping: () -> Unit,
     onOpenReports: () -> Unit,
@@ -111,7 +112,7 @@ fun CareHubScreen(
                     style = MaterialTheme.typography.headlineMedium
                 )
                 Text(
-                    text = "Support tools, wellness milestones, clinician reports, and crisis care",
+                    text = "Support tools, clinical check-ins, clinician reports, and crisis care",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -127,6 +128,18 @@ fun CareHubScreen(
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = onOpenProfile,
                     testTag = "care_open_profile"
+                )
+            }
+
+            item {
+                CareFeatureCard(
+                    title = stringResource(R.string.clinical_checkins_care_card_title),
+                    subtitle = stringResource(R.string.clinical_checkins_care_card_subtitle),
+                    icon = Icons.Filled.HealthAndSafety,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    onClick = onOpenClinicalCheckIns,
+                    testTag = "care_open_clinical_checkins"
                 )
             }
 
@@ -157,7 +170,7 @@ fun CareHubScreen(
             item {
                 CareFeatureCard(
                     title = "Clinician Reports & Progress Analytics",
-                    subtitle = "Visualize mood, energy, and medication adherence over time. Export PDF or summary for your provider.",
+                    subtitle = "Visualize PHQ-9/GAD-7 scores, mood, and medication adherence. Export PDF or summary for your provider.",
                     icon = Icons.Outlined.Assessment,
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     contentColor = MaterialTheme.colorScheme.onSurface,

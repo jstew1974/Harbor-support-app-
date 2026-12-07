@@ -329,6 +329,7 @@ data class StructuredClinicalReport(
     val medicationAndRoutineAdherence: ClinicalMedicationAdherence,
     val copingEngagement: ClinicalCopingEngagement,
     val suggestedDiscussionPoints: List<String>,
+    val clinicalScales: ClinicalScalesSummary? = null,
     val includedJournalThemes: Boolean = false,
     val daysWindow: Int = 30,
     val generatedByModel: String = ""

@@ -15,6 +15,9 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.example.model.ClinicalAssessment
+import com.example.model.ClinicalScalesAnalytics
+import com.example.model.ClinicalScalesSummary
 import com.example.model.DoseLog
 import com.example.model.DoseStatus
 import com.example.model.JournalEntry
@@ -158,7 +161,8 @@ object ReportExporter {
         includeMedicationAdherence: Boolean = true,
         patientLabel: String = "",
         clinicianName: String = "",
-        aiSummary: StructuredClinicalReport? = null
+        aiSummary: StructuredClinicalReport? = null,
+        clinicalAssessments: List<ClinicalAssessment> = emptyList()
     ): String {
         val now = System.currentTimeMillis()
         val cutoffMillis = now - daysWindow * 24L * 60L * 60L * 1000L
@@ -167,6 +171,7 @@ object ReportExporter {
             (it.loggedAt?.toDate()?.time ?: it.createdAt?.toDate()?.time ?: now) >= cutoffMillis
         }
         val filteredJournal = journalEntries.filter { (it.createdAt?.toDate()?.time ?: now) >= cutoffMillis }
+        val scalesSummary = ClinicalScalesAnalytics.summarize(clinicalAssessments, daysWindow = daysWindow, nowMillis = now)
         val dtf = dateTimeFormatter()
 
         val avgMood = if (filteredMoods.isNotEmpty()) filteredMoods.map { it.moodScore }.average() else 0.0
@@ -196,6 +201,24 @@ object ReportExporter {
             if (clinicianName.isNotBlank()) appendLine("Prepared For: ${clinicianName.trim()}")
             appendLine("Disclaimer: Self-reported wellness tracking summary prepared for healthcare consultation.")
             appendLine()
+
+            if (scalesSummary.hasAnyData) {
+                appendLine("STANDARDIZED CLINICAL SCALES (PHQ-9 / GAD-7 / WEEKLY PULSE)")
+                appendLine(
+                    "- PHQ-9 (Depression): ${scalesSummary.phq9Latest?.let { "$it/27 (${scalesSummary.phq9SeverityBand})" } ?: "Not recorded"} | Change: ${ClinicalScalesAnalytics.formatDeltaLabel(scalesSummary.phq9Baseline, scalesSummary.phq9Latest)}"
+                )
+                appendLine(
+                    "- GAD-7 (Anxiety): ${scalesSummary.gad7Latest?.let { "$it/21 (${scalesSummary.gad7SeverityBand})" } ?: "Not recorded"} | Change: ${ClinicalScalesAnalytics.formatDeltaLabel(scalesSummary.gad7Baseline, scalesSummary.gad7Latest)}"
+                )
+                if (scalesSummary.weeklyScreenings.isNotEmpty()) {
+                    val weeklyLine = scalesSummary.weeklyScreenings.joinToString(" | ") {
+                        "${it.week}: PHQ-2 ${it.phq2}/6, GAD-2 ${it.gad2}/6"
+                    }
+                    appendLine("- Weekly PHQ-2 / GAD-2 Trend: $weeklyLine")
+                }
+                appendLine("- PHQ-9 Item 9 Safety Status: ${scalesSummary.item9StatusLabel()}")
+                appendLine()
+            }
 
             if (aiSummary != null) {
                 appendLine("EXECUTIVE CLINICAL SYNTHESIS (${aiSummary.reportPeriod})")
@@ -321,7 +344,8 @@ object ReportExporter {
         medications: List<Medication>,
         doseLogs: List<DoseLog>,
         journalEntries: List<JournalEntry>,
-        aiSummary: StructuredClinicalReport? = null
+        aiSummary: StructuredClinicalReport? = null,
+        clinicalAssessments: List<ClinicalAssessment> = emptyList()
     ): Result<GeneratedPdfReport> {
         val document = PdfDocument()
         return try {
@@ -336,6 +360,11 @@ object ReportExporter {
             val filteredJournal = journalEntries
                 .filter { (it.createdAt?.toDate()?.time ?: now) >= cutoffMillis }
                 .sortedByDescending { it.createdAt?.toDate()?.time ?: now }
+            val scalesSummary = ClinicalScalesAnalytics.summarize(
+                assessments = clinicalAssessments,
+                daysWindow = options.daysWindow,
+                nowMillis = now
+            )
 
             val takenOrLate = filteredLogs.count {
                 it.parsedStatus() == DoseStatus.TAKEN || it.parsedStatus() == DoseStatus.LATE
@@ -354,7 +383,8 @@ object ReportExporter {
                 filteredJournal = filteredJournal,
                 adherencePct = adherencePct,
                 takenOrLateCount = takenOrLate,
-                aiSummary = aiSummary
+                aiSummary = aiSummary,
+                scalesSummary = scalesSummary
             )
             val totalPages = writer.finish()
 
@@ -559,7 +589,8 @@ object ReportExporter {
             filteredJournal: List<JournalEntry>,
             adherencePct: Int?,
             takenOrLateCount: Int,
-            aiSummary: StructuredClinicalReport? = null
+            aiSummary: StructuredClinicalReport? = null,
+            scalesSummary: ClinicalScalesSummary? = null
         ) {
             startNewPage(isFirstPage = true)
             drawHeaderBanner()
@@ -569,6 +600,10 @@ object ReportExporter {
                 adherencePct = adherencePct,
                 takenOrLateCount = takenOrLateCount
             )
+
+            if (scalesSummary != null && scalesSummary.hasAnyData) {
+                drawClinicalScalesSection(scalesSummary)
+            }
 
             if (aiSummary != null) {
                 drawAiClinicalSynthesisSection(aiSummary)
@@ -584,6 +619,65 @@ object ReportExporter {
             }
 
             drawJournalSection(filteredJournal)
+        }
+
+        private fun drawClinicalScalesSection(scales: ClinicalScalesSummary) {
+            drawSectionHeader(
+                title = "Standardized Clinical Scales (PHQ-9 & GAD-7)",
+                subtitle = "Item 9 Safety Status: ${scales.item9StatusLabel()}"
+            )
+
+            val boxH = 54f
+            ensureSpace(boxH + 12f)
+            val gap = 10f
+            val halfW = (CONTENT_WIDTH - gap) / 2f
+
+            val phqRect = RectF(MARGIN_H, y, MARGIN_H + halfW, y + boxH)
+            canvas.drawRoundRect(phqRect, 6f, 6f, paintCardBg)
+            canvas.drawText("PHQ-9 (DEPRESSION)", MARGIN_H + 10f, y + 15f, paintKpiLabel)
+            canvas.drawText(
+                scales.phq9Latest?.let { "$it / 27  (${scales.phq9SeverityBand})" } ?: "Not recorded",
+                MARGIN_H + 10f,
+                y + 33f,
+                paintBodyBold
+            )
+            canvas.drawText(
+                ClinicalScalesAnalytics.formatDeltaLabel(scales.phq9Baseline, scales.phq9Latest),
+                MARGIN_H + 10f,
+                y + 46f,
+                paintKpiSub
+            )
+
+            val gadLeft = MARGIN_H + halfW + gap
+            val gadRect = RectF(gadLeft, y, gadLeft + halfW, y + boxH)
+            canvas.drawRoundRect(gadRect, 6f, 6f, paintCardBg)
+            canvas.drawText("GAD-7 (ANXIETY)", gadLeft + 10f, y + 15f, paintKpiLabel)
+            canvas.drawText(
+                scales.gad7Latest?.let { "$it / 21  (${scales.gad7SeverityBand})" } ?: "Not recorded",
+                gadLeft + 10f,
+                y + 33f,
+                paintBodyBold
+            )
+            canvas.drawText(
+                ClinicalScalesAnalytics.formatDeltaLabel(scales.gad7Baseline, scales.gad7Latest),
+                gadLeft + 10f,
+                y + 46f,
+                paintKpiSub
+            )
+            y += boxH + 10f
+
+            if (scales.weeklyScreenings.isNotEmpty()) {
+                val weeklyText = "Weekly PHQ-2 / GAD-2 Trend: " + scales.weeklyScreenings.joinToString("  •  ") {
+                    "${it.week}: PHQ-2 ${it.phq2}/6, GAD-2 ${it.gad2}/6"
+                }
+                val wrapped = wrapText(weeklyText, paintBody, CONTENT_WIDTH, maxLines = 3)
+                ensureSpace(wrapped.size * 12f + 10f)
+                wrapped.forEach { line ->
+                    canvas.drawText(line, MARGIN_H, y + 9f, paintBody)
+                    y += 12f
+                }
+                y += 8f
+            }
         }
 
         private fun drawAiClinicalSynthesisSection(aiSummary: StructuredClinicalReport) {

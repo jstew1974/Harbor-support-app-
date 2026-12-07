@@ -112,6 +112,7 @@ object HarborRoutes {
     const val REPORTS = "reports"
     const val EMERGENCY = "emergency"
     const val PROFILE = "profile"
+    const val CLINICAL_CHECKINS = "clinical_checkins"
 
     fun copingRoute(category: String? = null): String {
         val resolved = CopingSkillFilterMapper.resolveToolkitCategory(category)
@@ -281,6 +282,7 @@ private fun HarborAuthenticatedShell(
     val contactsState by viewModel.emergencyContacts.collectAsStateWithLifecycle()
     val copingFavoritesState by viewModel.copingFavorites.collectAsStateWithLifecycle()
     val copingSessionsState by viewModel.copingSessions.collectAsStateWithLifecycle()
+    val clinicalAssessmentsState by viewModel.clinicalAssessments.collectAsStateWithLifecycle()
     val communityPostsState by viewModel.communityPosts.collectAsStateWithLifecycle()
 
     val aiCompanionContext by viewModel.aiCompanionContext.collectAsStateWithLifecycle()
@@ -568,6 +570,7 @@ private fun HarborAuthenticatedShell(
                     composable(HarborRoutes.CARE) {
                         CareHubScreen(
                             onOpenProfile = { navController.navigate(HarborRoutes.PROFILE) },
+                            onOpenClinicalCheckIns = { navController.navigate(HarborRoutes.CLINICAL_CHECKINS) },
                             onOpenAiSupport = { navController.navigate(HarborRoutes.AI_CHAT) },
                             onOpenCoping = { navController.navigate(HarborRoutes.COPING) },
                             onOpenReports = { navController.navigate(HarborRoutes.REPORTS) },
@@ -663,11 +666,27 @@ private fun HarborAuthenticatedShell(
                             medications = (medsState as? UiState.Success)?.data.orEmpty(),
                             doseLogs = (doseLogsState as? UiState.Success)?.data.orEmpty(),
                             journalEntries = (journalState as? UiState.Success)?.data.orEmpty(),
+                            clinicalAssessments = (clinicalAssessmentsState as? UiState.Success)?.data.orEmpty(),
                             structuredClinicalReport = structuredClinicalReport,
                             isGeneratingClinicalReport = isGeneratingClinicalReport,
                             clinicalReportStatusHint = clinicalReportStatusHint,
                             clinicalReportError = clinicalReportError,
                             onGenerateClinicalReport = viewModel::generateClinicalProgressReport,
+                            onOpenClinicalCheckIns = { navController.navigate(HarborRoutes.CLINICAL_CHECKINS) },
+                            onNavigateBack = { navController.popBackStack() },
+                            isReadOnlyPreview = isReadOnlyPreview,
+                            onReadOnlyBlocked = viewModel::notifyReadOnlyBlocked
+                        )
+                    }
+
+                    composable(HarborRoutes.CLINICAL_CHECKINS) {
+                        ClinicalCheckInsScreen(
+                            assessmentsState = clinicalAssessmentsState,
+                            onSubmitAssessment = viewModel::submitClinicalAssessment,
+                            onSubmitWeeklyPulse = viewModel::submitWeeklyQuickPulse,
+                            onDeleteAssessment = viewModel::deleteClinicalAssessment,
+                            onItem9SafetyTriggered = { viewModel.openSafetyPathway("phq9_item9") },
+                            onOpenReports = { navController.navigate(HarborRoutes.REPORTS) },
                             onNavigateBack = { navController.popBackStack() },
                             isReadOnlyPreview = isReadOnlyPreview,
                             onReadOnlyBlocked = viewModel::notifyReadOnlyBlocked
@@ -683,8 +702,10 @@ private fun HarborAuthenticatedShell(
                             moodEntries = (moodsState as? UiState.Success)?.data.orEmpty(),
                             journalEntries = (journalState as? UiState.Success)?.data.orEmpty(),
                             doseLogs = (doseLogsState as? UiState.Success)?.data.orEmpty(),
+                            clinicalAssessments = (clinicalAssessmentsState as? UiState.Success)?.data.orEmpty(),
                             onDeleteCopingSession = viewModel::deleteCopingSession,
                             onUpdateAiPreferences = viewModel::updateAiPreferences,
+                            onOpenClinicalCheckIns = { navController.navigate(HarborRoutes.CLINICAL_CHECKINS) },
                             onOpenAiChat = { navController.navigate(HarborRoutes.AI_CHAT) },
                             onOpenCopingToolkit = { navController.navigate(HarborRoutes.COPING) },
                             onNavigateBack = { navController.popBackStack() },

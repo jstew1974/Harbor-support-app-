@@ -135,6 +135,24 @@
       },
       "required": ["userId", "strategyId", "strategyTitle", "category", "durationMinutes", "reliefRating", "completedAt", "createdAt"]
     },
+    "ClinicalAssessment": {
+      "title": "ClinicalAssessment",
+      "description": "Validated PHQ-9, GAD-7, PHQ-2, or GAD-2 standardized clinical check-in record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "scaleType": { "type": "string", "enum": ["PHQ9", "GAD7", "PHQ2", "GAD2"] },
+        "responses": { "type": "array", "description": "Item-level 0-3 frequency scores." },
+        "totalScore": { "type": "integer", "description": "Computed total score (0 to 27)." },
+        "severityBand": { "type": "string", "description": "Standard severity band label." },
+        "item9Score": { "type": "integer", "description": "PHQ-9 Item 9 safety score (0 to 3)." },
+        "item9Flagged": { "type": "boolean", "description": "True if PHQ-9 Item 9 > 0 surfaced the safety plan." },
+        "weekLabel": { "type": "string", "description": "Optional weekly pulse label (e.g., Week 1)." },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scaleType", "responses", "totalScore", "severityBand", "item9Score", "item9Flagged", "weekLabel", "completedAt", "createdAt"]
+    },
     "CommunityPost": {
       "title": "CommunityPost",
       "description": "Pseudonymous community support post with privacy controls.",
@@ -222,6 +240,10 @@
     "/users/{userId}/coping_sessions/{sessionId}": {
       "schema": { "$ref": "#/entities/CopingSession" },
       "description": "Completed coping strategy practice sessions for the 14-day practice rhythm and personal reflection."
+    },
+    "/users/{userId}/clinical_assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/ClinicalAssessment" },
+      "description": "Validated PHQ-9, GAD-7, PHQ-2, and GAD-2 clinical check-ins."
     },
     "/community_posts/{postId}": {
       "schema": { "$ref": "#/entities/CommunityPost" },

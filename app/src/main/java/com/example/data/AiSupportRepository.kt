@@ -4,6 +4,7 @@ import android.util.Log
 import com.example.model.AiCompanionContext
 import com.example.model.AiInteractionStyle
 import com.example.model.ChatMessage
+import com.example.model.ClinicalAssessment
 import com.example.model.CopingSession
 import com.example.model.DoseLog
 import com.example.model.JournalEntry
@@ -98,6 +99,7 @@ class AiSupportRepository {
         doseLogs: List<DoseLog>,
         copingSessions: List<CopingSession>,
         journalEntries: List<JournalEntry>,
+        clinicalAssessments: List<ClinicalAssessment> = emptyList(),
         onSwitchingToFallback: (() -> Unit)? = null
     ): StructuredClinicalReport = clinicalReportGenerator.generateClinicalReport(
         daysWindow = daysWindow,
@@ -107,6 +109,7 @@ class AiSupportRepository {
         doseLogs = doseLogs,
         copingSessions = copingSessions,
         journalEntries = journalEntries,
+        clinicalAssessments = clinicalAssessments,
         onSwitchingToFallback = onSwitchingToFallback
     )
 

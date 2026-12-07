@@ -59,6 +59,8 @@ import com.example.R
 import com.example.data.GeneratedPdfReport
 import com.example.data.PdfReportOptions
 import com.example.data.ReportExporter
+import com.example.model.ClinicalAssessment
+import com.example.model.ClinicalScalesAnalytics
 import com.example.model.DoseLog
 import com.example.model.DoseStatus
 import com.example.model.JournalEntry
@@ -80,11 +82,13 @@ fun ClinicalReportsScreen(
     journalEntries: List<JournalEntry>,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    clinicalAssessments: List<ClinicalAssessment> = emptyList(),
     structuredClinicalReport: StructuredClinicalReport? = null,
     isGeneratingClinicalReport: Boolean = false,
     clinicalReportStatusHint: String? = null,
     clinicalReportError: String? = null,
     onGenerateClinicalReport: (daysWindow: Int, includeJournalThemes: Boolean) -> Unit = { _, _ -> },
+    onOpenClinicalCheckIns: () -> Unit = {},
     isReadOnlyPreview: Boolean = false,
     onReadOnlyBlocked: () -> Unit = {}
 ) {
@@ -120,6 +124,9 @@ fun ClinicalReportsScreen(
     val medicationStats = remember(medications, filteredDoseLogs) {
         ReportExporter.buildMedicationAdherenceStats(medications, filteredDoseLogs)
     }
+    val clinicalScalesSummary = remember(clinicalAssessments, daysWindow) {
+        ClinicalScalesAnalytics.summarize(clinicalAssessments, daysWindow = daysWindow)
+    }
 
     val summaryPreview = remember(
         daysWindow,
@@ -127,6 +134,7 @@ fun ClinicalReportsScreen(
         medications,
         doseLogs,
         journalEntries,
+        clinicalAssessments,
         includeMoodLogs,
         includeMedicationAdherence,
         includeJournal,
@@ -145,7 +153,8 @@ fun ClinicalReportsScreen(
             includeMedicationAdherence = includeMedicationAdherence,
             patientLabel = patientLabel,
             clinicianName = clinicianName,
-            aiSummary = structuredClinicalReport
+            aiSummary = structuredClinicalReport,
+            clinicalAssessments = clinicalAssessments
         )
     }
 
@@ -190,6 +199,15 @@ fun ClinicalReportsScreen(
                             )
                         }
                     }
+                }
+
+                // Standardized Clinical Scales (PHQ-9, GAD-7, Weekly PHQ-2/GAD-2 & Item 9 Status)
+                item {
+                    StandardizedClinicalScalesCard(
+                        summary = clinicalScalesSummary,
+                        daysWindow = daysWindow,
+                        onOpenClinicalCheckIns = onOpenClinicalCheckIns
+                    )
                 }
 
                 // AI Structured Clinical Progress Summary Card
@@ -454,7 +472,8 @@ fun ClinicalReportsScreen(
                                                         medications = medications,
                                                         doseLogs = doseLogs,
                                                         journalEntries = journalEntries,
-                                                        aiSummary = structuredClinicalReport
+                                                        aiSummary = structuredClinicalReport,
+                                                        clinicalAssessments = clinicalAssessments
                                                     )
                                                 }
                                                 isGeneratingPdf = false

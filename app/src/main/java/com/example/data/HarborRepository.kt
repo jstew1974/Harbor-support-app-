@@ -4,6 +4,9 @@ import android.content.Context
 import com.example.R
 import com.example.core.OperationType
 import com.example.core.handleFirestoreError
+import com.example.model.ClinicalAssessment
+import com.example.model.ClinicalAssessmentType
+import com.example.model.ClinicalScaleCatalog
 import com.example.model.CommunityPost
 import com.example.model.CommunityReply
 import com.example.model.CopingFavorite
@@ -726,6 +729,98 @@ class HarborRepository(
             check(uid == userId)
             require(sessionId.isNotBlank())
             db.collection("users").document(uid).collection("coping_sessions").document(sessionId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
+    // --- Standardized Clinical Assessments (PHQ-9, GAD-7, PHQ-2, GAD-2) ---
+
+    override fun observeClinicalAssessments(userId: String): Flow<List<ClinicalAssessment>> =
+        safeSnapshotFlow(userId, "users/$userId/clinical_assessments") {
+            db.collection("users").document(userId).collection("clinical_assessments")
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        ClinicalAssessment::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.completedAt ?: it.createdAt ?: Timestamp(0, 0) }
+                }
+        }
+
+    override suspend fun addClinicalAssessment(
+        userId: String,
+        scaleType: ClinicalAssessmentType,
+        responses: List<Int>,
+        weekLabel: String
+    ): Result<ClinicalAssessment> {
+        val path = "users/$userId/clinical_assessments"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId)
+            require(responses.size == scaleType.expectedItemCount) {
+                "${scaleType.shortLabel} requires ${scaleType.expectedItemCount} answers."
+            }
+            val cleanResponses = responses.map { it.coerceIn(0, 3).toLong() }
+            val totalScoreInt = cleanResponses.sum().toInt().coerceIn(0, scaleType.maxScore)
+            val severityBand = ClinicalScaleCatalog.severityBandFor(scaleType, totalScoreInt).take(40)
+            val item9ScoreInt = if (scaleType == ClinicalAssessmentType.PHQ9 && cleanResponses.size >= 9) {
+                cleanResponses[8].toInt().coerceIn(0, 3)
+            } else {
+                0
+            }
+            val item9Flagged = item9ScoreInt > 0
+            val cleanWeekLabel = weekLabel.trim().take(40)
+
+            val docRef = db.collection("users").document(uid).collection("clinical_assessments").document()
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "scaleType" to scaleType.apiValue,
+                    "responses" to cleanResponses,
+                    "totalScore" to totalScoreInt.toLong(),
+                    "severityBand" to severityBand,
+                    "item9Score" to item9ScoreInt.toLong(),
+                    "item9Flagged" to item9Flagged,
+                    "weekLabel" to cleanWeekLabel,
+                    "completedAt" to FieldValue.serverTimestamp(),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(
+                ClinicalAssessment(
+                    id = docRef.id,
+                    userId = uid,
+                    scaleType = scaleType.apiValue,
+                    responses = cleanResponses,
+                    totalScore = totalScoreInt.toLong(),
+                    severityBand = severityBand,
+                    item9Score = item9ScoreInt.toLong(),
+                    item9Flagged = item9Flagged,
+                    weekLabel = cleanWeekLabel,
+                    completedAt = Timestamp.now(),
+                    createdAt = Timestamp.now()
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteClinicalAssessment(userId: String, assessmentId: String): Result<Unit> {
+        val path = "users/$userId/clinical_assessments/$assessmentId"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId)
+            require(assessmentId.isNotBlank())
+            db.collection("users").document(uid).collection("clinical_assessments").document(assessmentId).delete().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

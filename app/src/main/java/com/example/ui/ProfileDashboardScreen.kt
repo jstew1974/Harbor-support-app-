@@ -18,10 +18,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.AiCompanionContext
 import com.example.model.AiInteractionStyle
+import com.example.model.ClinicalAssessment
+import com.example.model.ClinicalScalesAnalytics
 import com.example.model.CopingFavorite
 import com.example.model.CopingSession
 import com.example.model.DailyPracticeTile
@@ -64,8 +68,10 @@ fun ProfileDashboardScreen(
     moodEntries: List<MoodEntry>,
     journalEntries: List<JournalEntry>,
     doseLogs: List<DoseLog>,
+    clinicalAssessments: List<ClinicalAssessment> = emptyList(),
     onDeleteCopingSession: (String) -> Unit,
     onUpdateAiPreferences: (String, AiInteractionStyle) -> Unit,
+    onOpenClinicalCheckIns: () -> Unit = {},
     onOpenAiChat: () -> Unit,
     onOpenCopingToolkit: () -> Unit,
     onNavigateBack: () -> Unit,
@@ -81,6 +87,9 @@ fun ProfileDashboardScreen(
             journalEntries = journalEntries,
             doseLogs = doseLogs
         )
+    }
+    val clinicalSummary = remember(clinicalAssessments) {
+        ClinicalScalesAnalytics.summarize(clinicalAssessments, daysWindow = 30)
     }
 
     var selectedDayTile by remember { mutableStateOf<DailyPracticeTile?>(null) }
@@ -138,6 +147,66 @@ fun ProfileDashboardScreen(
                         onSelectDayTile = { selectedDayTile = it },
                         onPracticeCoping = onOpenCopingToolkit
                     )
+                }
+
+                // 1b. Clinical Check-In (PHQ-9 / GAD-7) Link Card
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                        ),
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("profile_clinical_checkins_card")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.HealthAndSafety,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.clinical_checkins_care_card_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+                                    Text(
+                                        text = if (clinicalSummary.hasAnyData) {
+                                            val phqLabel = clinicalSummary.phq9Latest?.let {
+                                                "PHQ-9: $it/27 (${clinicalSummary.phq9SeverityBand})"
+                                            } ?: "PHQ-9: Not logged"
+                                            val gadLabel = clinicalSummary.gad7Latest?.let {
+                                                "GAD-7: $it/21 (${clinicalSummary.gad7SeverityBand})"
+                                            } ?: "GAD-7: Not logged"
+                                            "$phqLabel • $gadLabel"
+                                        } else {
+                                            "Nothing is lost if you miss a check-in — complete monthly PHQ-9 / GAD-7 or a 4-question weekly pulse anytime."
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.9f)
+                                    )
+                                }
+                            }
+                            FilledTonalButton(
+                                onClick = onOpenClinicalCheckIns,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("profile_open_clinical_checkins")
+                            ) {
+                                Text(stringResource(R.string.clinical_scales_open_checkins))
+                            }
+                        }
+                    }
                 }
 
                 // 2. AI Companion Personalization Card

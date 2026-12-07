@@ -1,5 +1,7 @@
 package com.example.data
 
+import com.example.model.ClinicalAssessment
+import com.example.model.ClinicalAssessmentType
 import com.example.model.CommunityPost
 import com.example.model.CommunityReply
 import com.example.model.CopingFavorite
@@ -111,6 +113,15 @@ interface HarborDataStore {
         reliefRating: Int = 4
     ): Result<Unit>
     suspend fun deleteCopingSession(userId: String, sessionId: String): Result<Unit>
+
+    fun observeClinicalAssessments(userId: String): Flow<List<ClinicalAssessment>>
+    suspend fun addClinicalAssessment(
+        userId: String,
+        scaleType: ClinicalAssessmentType,
+        responses: List<Int>,
+        weekLabel: String = ""
+    ): Result<ClinicalAssessment>
+    suspend fun deleteClinicalAssessment(userId: String, assessmentId: String): Result<Unit>
 
     fun observeCommunityPosts(userId: String): Flow<List<CommunityPost>>
     fun observeMyPosts(userId: String): Flow<List<CommunityPost>>

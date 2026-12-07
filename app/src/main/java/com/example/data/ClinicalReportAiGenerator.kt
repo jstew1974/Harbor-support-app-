@@ -1,9 +1,13 @@
 package com.example.data
 
 import android.util.Log
+import com.example.model.ClinicalAssessment
 import com.example.model.ClinicalCopingEngagement
 import com.example.model.ClinicalMedicationAdherence
 import com.example.model.ClinicalMoodMetrics
+import com.example.model.ClinicalScaleCatalog
+import com.example.model.ClinicalScalesAnalytics
+import com.example.model.ClinicalScalesSummary
 import com.example.model.CopingSession
 import com.example.model.DoseLog
 import com.example.model.DoseStatus
@@ -11,6 +15,7 @@ import com.example.model.JournalEntry
 import com.example.model.Medication
 import com.example.model.MoodEntry
 import com.example.model.StructuredClinicalReport
+import com.example.model.WeeklyScreeningPoint
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -18,8 +23,10 @@ import com.google.firebase.ai.type.HarmBlockThreshold
 import com.google.firebase.ai.type.HarmCategory
 import com.google.firebase.ai.type.SafetySetting
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
@@ -84,15 +91,55 @@ class ClinicalReportAiGenerator {
             "suggested_discussion_points" to Schema.array(
                 items = Schema.string(),
                 description = "3-4 neutral, constructive topics for the patient and clinician to review together during their appointment."
+            ),
+            "clinical_scales" to Schema.obj(
+                properties = mapOf(
+                    "phq9_baseline" to Schema.integer(
+                        nullable = true,
+                        description = "Baseline PHQ-9 total score (0-27) in the reporting window, or null if not recorded."
+                    ),
+                    "phq9_latest" to Schema.integer(
+                        nullable = true,
+                        description = "Most recent PHQ-9 total score (0-27) in the reporting window, or null if not recorded."
+                    ),
+                    "phq9_severity_band" to Schema.string(
+                        description = "Standard PHQ-9 severity band (Minimal, Mild, Moderate, Moderately Severe, Severe, or Not recorded)."
+                    ),
+                    "gad7_baseline" to Schema.integer(
+                        nullable = true,
+                        description = "Baseline GAD-7 total score (0-21) in the reporting window, or null if not recorded."
+                    ),
+                    "gad7_latest" to Schema.integer(
+                        nullable = true,
+                        description = "Most recent GAD-7 total score (0-21) in the reporting window, or null if not recorded."
+                    ),
+                    "gad7_severity_band" to Schema.string(
+                        description = "Standard GAD-7 severity band (Minimal, Mild, Moderate, Severe, or Not recorded)."
+                    ),
+                    "weekly_screenings" to Schema.array(
+                        items = Schema.obj(
+                            properties = mapOf(
+                                "week" to Schema.string(
+                                    description = "Week label such as 'Week 1'."
+                                ),
+                                "phq2" to Schema.integer(
+                                    description = "Weekly PHQ-2 score (0-6)."
+                                ),
+                                "gad2" to Schema.integer(
+                                    description = "Weekly GAD-2 score (0-6)."
+                                )
+                            )
+                        ),
+                        description = "Chronological weekly PHQ-2 and GAD-2 quick pulse scores."
+                    ),
+                    "phq9_item9_flagged" to Schema.boolean(
+                        description = "True if any PHQ-9 Item 9 response in the reporting period was greater than 0."
+                    )
+                ),
+                description = "Validated PHQ-9, GAD-7, and weekly PHQ-2/GAD-2 clinical screening summary matching INPUT_PAYLOAD.clinical_scales."
             )
         )
     )
-
-    private val clinicalGenerationConfig = generationConfig {
-        temperature = CLINICAL_TEMPERATURE
-        responseMimeType = "application/json"
-        responseSchema = clinicalReportSchema
-    }
 
     private val platformSafetySettings = listOf(
         SafetySetting(HarmCategory.HARASSMENT, HarmBlockThreshold.MEDIUM_AND_ABOVE),
@@ -109,9 +156,23 @@ class ClinicalReportAiGenerator {
     }
 
     private fun createModel(modelName: String): GenerativeModel {
+        val level = if (modelName == AiSupportRepository.MODEL_NAME) {
+            ThinkingLevel.LOW
+        } else {
+            ThinkingLevel.MINIMAL
+        }
+        val config = generationConfig {
+            temperature = CLINICAL_TEMPERATURE
+            maxOutputTokens = MAX_OUTPUT_TOKENS
+            responseMimeType = "application/json"
+            responseSchema = clinicalReportSchema
+            thinkingConfig = thinkingConfig {
+                thinkingLevel = level
+            }
+        }
         return Firebase.ai.generativeModel(
             modelName = modelName,
-            generationConfig = clinicalGenerationConfig,
+            generationConfig = config,
             safetySettings = platformSafetySettings,
             systemInstruction = content {
                 text(CLINICAL_SYSTEM_INSTRUCTION)
@@ -127,8 +188,15 @@ class ClinicalReportAiGenerator {
         doseLogs: List<DoseLog>,
         copingSessions: List<CopingSession>,
         journalEntries: List<JournalEntry>,
+        clinicalAssessments: List<ClinicalAssessment> = emptyList(),
         onSwitchingToFallback: (() -> Unit)? = null
     ): StructuredClinicalReport {
+        val nowMillis = System.currentTimeMillis()
+        val computedScales = ClinicalScalesAnalytics.summarize(
+            assessments = clinicalAssessments,
+            daysWindow = daysWindow,
+            nowMillis = nowMillis
+        )
         val payloadJson = buildClinicalInputPayload(
             daysWindow = daysWindow,
             includeJournalThemes = includeJournalThemes,
@@ -136,7 +204,9 @@ class ClinicalReportAiGenerator {
             medications = medications,
             doseLogs = doseLogs,
             copingSessions = copingSessions,
-            journalEntries = journalEntries
+            journalEntries = journalEntries,
+            clinicalAssessments = clinicalAssessments,
+            nowMillis = nowMillis
         )
 
         val prompt = """
@@ -155,7 +225,8 @@ class ClinicalReportAiGenerator {
                 prompt = prompt,
                 timeoutMs = AiSupportRepository.PRIMARY_TIMEOUT_MS,
                 includeJournalThemes = includeJournalThemes,
-                daysWindow = daysWindow
+                daysWindow = daysWindow,
+                fallbackClinicalScales = computedScales
             )
         } catch (e: CancellationException) {
             if (e is TimeoutCancellationException) {
@@ -188,7 +259,8 @@ class ClinicalReportAiGenerator {
                 prompt = prompt,
                 timeoutMs = AiSupportRepository.FALLBACK_TIMEOUT_MS,
                 includeJournalThemes = includeJournalThemes,
-                daysWindow = daysWindow
+                daysWindow = daysWindow,
+                fallbackClinicalScales = computedScales
             )
         } catch (e: TimeoutCancellationException) {
             Log.e(TAG, "Clinical report fallback timed out on ${AiSupportRepository.FALLBACK_MODEL_NAME}", e)
@@ -207,26 +279,35 @@ class ClinicalReportAiGenerator {
         prompt: String,
         timeoutMs: Long,
         includeJournalThemes: Boolean,
-        daysWindow: Int
+        daysWindow: Int,
+        fallbackClinicalScales: ClinicalScalesSummary
     ): StructuredClinicalReport {
-        val response = withTimeout(timeoutMs) {
-            model.generateContent(prompt)
+        val rawJsonBuilder = StringBuilder()
+        withTimeout(timeoutMs) {
+            model.generateContentStream(prompt).collect { chunk ->
+                val text = chunk.text.orEmpty()
+                if (text.isNotEmpty()) {
+                    rawJsonBuilder.append(text)
+                }
+            }
         }
-        val rawJson = response.text?.trim()
-        if (rawJson.isNullOrBlank()) {
+        val rawJson = rawJsonBuilder.toString().trim()
+        if (rawJson.isBlank()) {
             throw IllegalStateException("Clinical report generation returned an empty response.")
         }
         return parseStructuredClinicalReport(
             jsonString = rawJson,
             includeJournalThemes = includeJournalThemes,
             daysWindow = daysWindow,
-            generatedByModel = modelLabel
+            generatedByModel = modelLabel,
+            fallbackClinicalScales = fallbackClinicalScales
         )
     }
 
     companion object {
         private const val TAG = "ClinicalReportAiGen"
         const val CLINICAL_TEMPERATURE = 0.3f
+        const val MAX_OUTPUT_TOKENS = 4096
 
         val CLINICAL_SYSTEM_INSTRUCTION: String = """
             <role>
@@ -235,8 +316,9 @@ class ClinicalReportAiGenerator {
 
             <rules>
             - Maintain an objective, neutral, clinical tone throughout. Do not diagnose conditions or recommend medication changes.
-            - Base all metrics and observations strictly on the provided user log data. Use exact numeric averages, adherence rates, and coping session totals from the payload; do not invent missing logs.
-            - If a section has zero logged records in the period, state that neutrally (e.g., "No medication dose logs recorded during this period") and set numeric counts/averages accurately to 0.
+            - Base all metrics and observations strictly on the provided user log data. Use exact numeric averages, adherence rates, coping session totals, and standardized clinical scale scores (PHQ-9, GAD-7, weekly PHQ-2/GAD-2, and Item 9 flag) from the payload; do not invent missing logs.
+            - Copy `clinical_scales` accurately from `INPUT_PAYLOAD.clinical_scales`, preserving exact baseline/latest scores, severity bands, weekly_screenings entries, and phq9_item9_flagged boolean. When PHQ-9 or GAD-7 data is present, reference the trajectory objectively in `executive_summary`.
+            - If a section has zero logged records in the period, state that neutrally (e.g., "No medication dose logs recorded during this period") and set numeric counts/averages accurately to 0 (or null for absent PHQ-9/GAD-7 scores).
             - Privacy boundary: Do NOT quote raw private journal entries unless `include_journal_themes` is explicitly set to `true` in the input payload; even then, summarize high-level emotional themes rather than verbatim private text.
             - Frame `suggested_discussion_points` collaboratively (e.g., "Explore correlation between disrupted sleep and mid-week anxiety spikes"). Provide 3 to 4 concise, constructive discussion topics.
             </rules>
@@ -250,12 +332,18 @@ class ClinicalReportAiGenerator {
             doseLogs: List<DoseLog>,
             copingSessions: List<CopingSession>,
             journalEntries: List<JournalEntry>,
+            clinicalAssessments: List<ClinicalAssessment> = emptyList(),
             nowMillis: Long = System.currentTimeMillis()
         ): String {
             val cutoffMillis = nowMillis - daysWindow * 24L * 60L * 60L * 1000L
             val periodFmt = SimpleDateFormat("MMM d, yyyy", Locale.US)
             val entryFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             val reportPeriod = "${periodFmt.format(Date(cutoffMillis))} – ${periodFmt.format(Date(nowMillis))}"
+            val clinicalScalesSummary = ClinicalScalesAnalytics.summarize(
+                assessments = clinicalAssessments,
+                daysWindow = daysWindow,
+                nowMillis = nowMillis
+            )
 
             val filteredMoods = moods
                 .filter { (it.createdAt?.toDate()?.time ?: nowMillis) >= cutoffMillis }
@@ -394,6 +482,8 @@ class ClinicalReportAiGenerator {
                         put("privacy_notice", "Journal themes excluded per user privacy boundary (include_journal_themes=false).")
                     }
                 })
+
+                put("clinical_scales", clinicalScalesSummary.toJsonObject())
             }
 
             return payload.toString(2)
@@ -403,7 +493,8 @@ class ClinicalReportAiGenerator {
             jsonString: String,
             includeJournalThemes: Boolean = false,
             daysWindow: Int = 30,
-            generatedByModel: String = ""
+            generatedByModel: String = "",
+            fallbackClinicalScales: ClinicalScalesSummary? = null
         ): StructuredClinicalReport {
             val json = JSONObject(jsonString)
 
@@ -442,6 +533,9 @@ class ClinicalReportAiGenerator {
                 "Clinical report did not contain suggested_discussion_points."
             }
 
+            val parsedClinicalScales = parseClinicalScalesObject(json.optJSONObject("clinical_scales"))
+                ?: fallbackClinicalScales
+
             return StructuredClinicalReport(
                 reportPeriod = reportPeriod,
                 executiveSummary = executiveSummary,
@@ -449,10 +543,59 @@ class ClinicalReportAiGenerator {
                 medicationAndRoutineAdherence = medAdherence,
                 copingEngagement = copingEngagement,
                 suggestedDiscussionPoints = discussionPoints,
+                clinicalScales = parsedClinicalScales,
                 includedJournalThemes = includeJournalThemes,
                 daysWindow = daysWindow,
                 generatedByModel = generatedByModel
             )
+        }
+
+        private fun parseClinicalScalesObject(scalesObj: JSONObject?): ClinicalScalesSummary? {
+            if (scalesObj == null) return null
+            val phq9Baseline = scalesObj.optNullableInt("phq9_baseline")?.coerceIn(0, 27)
+            val phq9Latest = scalesObj.optNullableInt("phq9_latest")?.coerceIn(0, 27)
+            val phq9Band = scalesObj.optString("phq9_severity_band").trim()
+                .ifBlank { phq9Latest?.let { ClinicalScaleCatalog.phq9SeverityBand(it) } ?: "Not recorded" }
+
+            val gad7Baseline = scalesObj.optNullableInt("gad7_baseline")?.coerceIn(0, 21)
+            val gad7Latest = scalesObj.optNullableInt("gad7_latest")?.coerceIn(0, 21)
+            val gad7Band = scalesObj.optString("gad7_severity_band").trim()
+                .ifBlank { gad7Latest?.let { ClinicalScaleCatalog.gad7SeverityBand(it) } ?: "Not recorded" }
+
+            val weeklyArr = scalesObj.optJSONArray("weekly_screenings")
+            val weeklyList = buildList {
+                if (weeklyArr != null) {
+                    for (i in 0 until weeklyArr.length()) {
+                        val item = weeklyArr.optJSONObject(i) ?: continue
+                        val week = item.optString("week").trim().ifBlank { "Week ${i + 1}" }
+                        val phq2 = item.optInt("phq2", 0).coerceIn(0, 6)
+                        val gad2 = item.optInt("gad2", 0).coerceIn(0, 6)
+                        add(WeeklyScreeningPoint(week = week, phq2 = phq2, gad2 = gad2))
+                    }
+                }
+            }
+            val item9Flagged = scalesObj.optBoolean("phq9_item9_flagged", false)
+
+            return ClinicalScalesSummary(
+                phq9Baseline = phq9Baseline,
+                phq9Latest = phq9Latest,
+                phq9SeverityBand = phq9Band,
+                gad7Baseline = gad7Baseline,
+                gad7Latest = gad7Latest,
+                gad7SeverityBand = gad7Band,
+                weeklyScreenings = weeklyList,
+                phq9Item9Flagged = item9Flagged
+            )
+        }
+
+        private fun JSONObject.optNullableInt(key: String): Int? {
+            if (!has(key) || isNull(key)) return null
+            val value = opt(key)
+            return when (value) {
+                is Number -> value.toInt()
+                is String -> value.trim().toIntOrNull()
+                else -> null
+            }
         }
 
         private fun JSONArray?.toCleanStringList(): List<String> {

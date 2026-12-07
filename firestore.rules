@@ -179,6 +179,28 @@ service cloud.firestore {
              data.reliefRating <= 5;
     }
 
+    function isValidClinicalAssessment(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.scaleType in ['PHQ9', 'GAD7', 'PHQ2', 'GAD2'] &&
+             data.responses is list &&
+             data.responses.size() >= 2 &&
+             data.responses.size() <= 9 &&
+             data.responses[0] is int &&
+             data.totalScore is int &&
+             data.totalScore >= 0 &&
+             data.totalScore <= 27 &&
+             data.severityBand is string &&
+             data.severityBand.size() >= 1 &&
+             data.severityBand.size() <= 40 &&
+             data.item9Score is int &&
+             data.item9Score >= 0 &&
+             data.item9Score <= 3 &&
+             data.item9Flagged is bool &&
+             data.weekLabel is string &&
+             data.weekLabel.size() <= 40;
+    }
+
     function isValidCommunityPost(data) {
       return data.authorId is string &&
              data.authorAlias is string &&
@@ -363,6 +385,18 @@ service cloud.firestore {
                          isValidCopingSession(incoming()) &&
                          incoming().keys().hasAll(['userId', 'strategyId', 'strategyTitle', 'category', 'durationMinutes', 'reliefRating', 'completedAt', 'createdAt']) &&
                          incoming().keys().hasOnly(['userId', 'strategyId', 'strategyTitle', 'category', 'durationMinutes', 'reliefRating', 'completedAt', 'createdAt']) &&
+                         isValidTimestamp(incoming().completedAt) &&
+                         isValidTimestamp(incoming().createdAt);
+      }
+
+      match /clinical_assessments/{assessmentId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(assessmentId);
+        allow create: if isOwner(userId) &&
+                         isValidId(assessmentId) &&
+                         isValidClinicalAssessment(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'scaleType', 'responses', 'totalScore', 'severityBand', 'item9Score', 'item9Flagged', 'weekLabel', 'completedAt', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'scaleType', 'responses', 'totalScore', 'severityBand', 'item9Score', 'item9Flagged', 'weekLabel', 'completedAt', 'createdAt']) &&
                          isValidTimestamp(incoming().completedAt) &&
                          isValidTimestamp(incoming().createdAt);
       }

@@ -1,6 +1,9 @@
 package com.example.data
 
 import com.example.core.ReviewModeConfig
+import com.example.model.ClinicalAssessment
+import com.example.model.ClinicalAssessmentType
+import com.example.model.ClinicalScaleCatalog
 import com.example.model.CommunityPost
 import com.example.model.CommunityReply
 import com.example.model.CopingFavorite
@@ -525,6 +528,173 @@ class LocalReviewHarborRepository(
         )
     )
 
+    private val clinicalAssessmentsFlow = MutableStateFlow(
+        listOf(
+            // Day 30 Current Monthly Screenings — measurable 30-day improvement (Mild)
+            ClinicalAssessment(
+                id = "rev_ca_phq9_current",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.PHQ9.apiValue,
+                responses = listOf(1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 0L),
+                totalScore = 6L,
+                severityBand = "Mild",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Day 30",
+                completedAt = tsAgo(1, -1),
+                createdAt = tsAgo(1, -1)
+            ),
+            ClinicalAssessment(
+                id = "rev_ca_gad7_current",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.GAD7.apiValue,
+                responses = listOf(1L, 1L, 1L, 1L, 0L, 1L, 0L),
+                totalScore = 5L,
+                severityBand = "Mild",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Day 30",
+                completedAt = tsAgo(1, -2),
+                createdAt = tsAgo(1, -2)
+            ),
+            // Week 4 Quick Pulse
+            ClinicalAssessment(
+                id = "rev_ca_phq2_w4",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.PHQ2.apiValue,
+                responses = listOf(1L, 0L),
+                totalScore = 1L,
+                severityBand = "Low / Below threshold",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Week 4",
+                completedAt = tsAgo(4, -1),
+                createdAt = tsAgo(4, -1)
+            ),
+            ClinicalAssessment(
+                id = "rev_ca_gad2_w4",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.GAD2.apiValue,
+                responses = listOf(1L, 1L),
+                totalScore = 2L,
+                severityBand = "Low / Below threshold",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Week 4",
+                completedAt = tsAgo(4, -1),
+                createdAt = tsAgo(4, -1)
+            ),
+            // Week 3 Quick Pulse
+            ClinicalAssessment(
+                id = "rev_ca_phq2_w3",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.PHQ2.apiValue,
+                responses = listOf(1L, 1L),
+                totalScore = 2L,
+                severityBand = "Low / Below threshold",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Week 3",
+                completedAt = tsAgo(11, -1),
+                createdAt = tsAgo(11, -1)
+            ),
+            ClinicalAssessment(
+                id = "rev_ca_gad2_w3",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.GAD2.apiValue,
+                responses = listOf(1L, 1L),
+                totalScore = 2L,
+                severityBand = "Low / Below threshold",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Week 3",
+                completedAt = tsAgo(11, -1),
+                createdAt = tsAgo(11, -1)
+            ),
+            // Week 2 Quick Pulse
+            ClinicalAssessment(
+                id = "rev_ca_phq2_w2",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.PHQ2.apiValue,
+                responses = listOf(2L, 1L),
+                totalScore = 3L,
+                severityBand = "Elevated (follow-up check suggested)",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Week 2",
+                completedAt = tsAgo(18, -1),
+                createdAt = tsAgo(18, -1)
+            ),
+            ClinicalAssessment(
+                id = "rev_ca_gad2_w2",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.GAD2.apiValue,
+                responses = listOf(2L, 1L),
+                totalScore = 3L,
+                severityBand = "Elevated (follow-up check suggested)",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Week 2",
+                completedAt = tsAgo(18, -1),
+                createdAt = tsAgo(18, -1)
+            ),
+            // Week 1 Quick Pulse
+            ClinicalAssessment(
+                id = "rev_ca_phq2_w1",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.PHQ2.apiValue,
+                responses = listOf(2L, 2L),
+                totalScore = 4L,
+                severityBand = "Elevated (follow-up check suggested)",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Week 1",
+                completedAt = tsAgo(25, -1),
+                createdAt = tsAgo(25, -1)
+            ),
+            ClinicalAssessment(
+                id = "rev_ca_gad2_w1",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.GAD2.apiValue,
+                responses = listOf(2L, 2L),
+                totalScore = 4L,
+                severityBand = "Elevated (follow-up check suggested)",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Week 1",
+                completedAt = tsAgo(25, -1),
+                createdAt = tsAgo(25, -1)
+            ),
+            // Day 1 Baseline Monthly Screenings (Moderate)
+            ClinicalAssessment(
+                id = "rev_ca_phq9_baseline",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.PHQ9.apiValue,
+                responses = listOf(2L, 2L, 2L, 2L, 1L, 2L, 2L, 1L, 0L),
+                totalScore = 14L,
+                severityBand = "Moderate",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Baseline",
+                completedAt = tsAgo(29, -1),
+                createdAt = tsAgo(29, -1)
+            ),
+            ClinicalAssessment(
+                id = "rev_ca_gad7_baseline",
+                userId = uid,
+                scaleType = ClinicalAssessmentType.GAD7.apiValue,
+                responses = listOf(2L, 2L, 2L, 2L, 1L, 2L, 1L),
+                totalScore = 12L,
+                severityBand = "Moderate",
+                item9Score = 0L,
+                item9Flagged = false,
+                weekLabel = "Baseline",
+                completedAt = tsAgo(29, -2),
+                createdAt = tsAgo(29, -2)
+            )
+        )
+    )
+
     private val postsFlow = MutableStateFlow(
         listOf(
             CommunityPost(
@@ -919,6 +1089,52 @@ class LocalReviewHarborRepository(
 
     override suspend fun deleteCopingSession(userId: String, sessionId: String): Result<Unit> {
         copingSessionsFlow.update { list -> list.filterNot { it.id == sessionId } }
+        return Result.success(Unit)
+    }
+
+    override fun observeClinicalAssessments(userId: String): Flow<List<ClinicalAssessment>> =
+        clinicalAssessmentsFlow.map { list ->
+            list.sortedByDescending { it.completedAt ?: it.createdAt ?: Timestamp(0, 0) }
+        }
+
+    override suspend fun addClinicalAssessment(
+        userId: String,
+        scaleType: ClinicalAssessmentType,
+        responses: List<Int>,
+        weekLabel: String
+    ): Result<ClinicalAssessment> {
+        if (responses.size != scaleType.expectedItemCount) {
+            return Result.failure(
+                IllegalArgumentException("${scaleType.shortLabel} requires ${scaleType.expectedItemCount} responses.")
+            )
+        }
+        val cleanResponses = responses.map { it.coerceIn(0, 3).toLong() }
+        val total = cleanResponses.sum().toInt().coerceIn(0, scaleType.maxScore)
+        val item9Score = if (scaleType == ClinicalAssessmentType.PHQ9 && cleanResponses.size >= 9) {
+            cleanResponses[8].toInt().coerceIn(0, 3)
+        } else {
+            0
+        }
+        val now = Timestamp.now()
+        val assessment = ClinicalAssessment(
+            id = "rev_ca_${UUID.randomUUID()}",
+            userId = userId,
+            scaleType = scaleType.apiValue,
+            responses = cleanResponses,
+            totalScore = total.toLong(),
+            severityBand = ClinicalScaleCatalog.severityBandFor(scaleType, total),
+            item9Score = item9Score.toLong(),
+            item9Flagged = item9Score > 0,
+            weekLabel = weekLabel.trim().take(40),
+            completedAt = now,
+            createdAt = now
+        )
+        clinicalAssessmentsFlow.update { listOf(assessment) + it }
+        return Result.success(assessment)
+    }
+
+    override suspend fun deleteClinicalAssessment(userId: String, assessmentId: String): Result<Unit> {
+        clinicalAssessmentsFlow.update { list -> list.filterNot { it.id == assessmentId } }
         return Result.success(Unit)
     }
 

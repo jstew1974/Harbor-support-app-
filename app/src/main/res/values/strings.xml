@@ -152,4 +152,22 @@
     <string name="mood_a11y_3">Mood 3 of 5: Okay, Neutral. Balanced or even.</string>
     <string name="mood_a11y_4">Mood 4 of 5: Good. Positive and grounded.</string>
     <string name="mood_a11y_5">Mood 5 of 5: Steady, Very Good. Calm and restored.</string>
+
+    <!-- Validated Clinical Check-Ins (PHQ-9, GAD-7, Weekly PHQ-2 / GAD-2) -->
+    <string name="clinical_checkins_title">Clinical Check-Ins</string>
+    <string name="clinical_checkins_subtitle">Validated PHQ-9, GAD-7 &amp; weekly quick pulse</string>
+    <string name="clinical_checkins_care_card_title">Clinical Check-In (PHQ-9 / GAD-7)</string>
+    <string name="clinical_checkins_care_card_subtitle">Validated monthly PHQ-9 &amp; GAD-7 scales plus a 4-question weekly PHQ-2 / GAD-2 pulse for your clinician summary.</string>
+    <string name="clinical_checkins_gentle_note">Take these at your own pace. Nothing is lost if you miss a check-in — these scores simply help you and your care team notice patterns over time.</string>
+    <string name="clinical_checkins_timeframe_prompt">Over the last 2 weeks, how often have you been bothered by any of the following?</string>
+    <string name="clinical_checkins_weekly_tab">Weekly Pulse</string>
+    <string name="clinical_checkins_phq9_tab">PHQ-9 (9)</string>
+    <string name="clinical_checkins_gad7_tab">GAD-7 (7)</string>
+    <string name="clinical_checkins_item9_banner">You answered above 0 on Item 9. You don\'t have to carry these thoughts alone — 988 and your personal Safety Plan are right here.</string>
+    <string name="clinical_checkins_item9_open_safety">Open Crisis &amp; Safety Plan</string>
+    <string name="safety_pathway_subtitle_phq9_item9">You shared thoughts of self-harm or feeling better off dead on PHQ-9 Item 9. Free, confidential 988 support and your saved emergency contact are one tap away.</string>
+    <string name="clinical_scales_section_title">Standardized Clinical Scales</string>
+    <string name="clinical_scales_section_subtitle">Validated PHQ-9, GAD-7 &amp; weekly PHQ-2 / GAD-2 progression across this reporting window</string>
+    <string name="clinical_scales_item9_label">PHQ-9 Item 9 Safety Status</string>
+    <string name="clinical_scales_open_checkins">Open Clinical Check-Ins</string>
 </resources>

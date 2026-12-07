@@ -46,6 +46,7 @@ test("Unauthenticated users are denied across all collections", async () => {
   await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("medications").get());
   await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("dose_logs").get());
   await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("coping_sessions").get());
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("clinical_assessments").get());
   await assertFails(unauthDb.collection("community_posts").where("visibility", "==", "COMMUNITY").get());
 });
 
@@ -180,10 +181,42 @@ test("Owner can manage user profile, mood entries, journal, medications, dose lo
     })
   );
 
-  // List queries succeed on owner subcollections
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("clinical_assessments").doc("phq9_1").set({
+      userId: ALICE_UID,
+      scaleType: "PHQ9",
+      responses: [1, 1, 1, 1, 0, 1, 1, 0, 0],
+      totalScore: 6,
+      severityBand: "Mild",
+      item9Score: 0,
+      item9Flagged: false,
+      weekLabel: "",
+      completedAt: past,
+      createdAt: past,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("clinical_assessments").doc("gad2_w1").set({
+      userId: ALICE_UID,
+      scaleType: "GAD2",
+      responses: [1, 1],
+      totalScore: 2,
+      severityBand: "Low / Below threshold",
+      item9Score: 0,
+      item9Flagged: false,
+      weekLabel: "Week 1",
+      completedAt: past,
+      createdAt: past,
+    })
+  );
+
+  // List queries and delete succeed on owner subcollections
   await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("dose_logs").get());
   await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("medications").get());
   await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("coping_sessions").get());
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("clinical_assessments").get());
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("clinical_assessments").doc("gad2_w1").delete());
 });
 
 test("Cross-user isolation blocks Bob from reading or writing Alice's private data", async () => {
@@ -208,6 +241,21 @@ test("Cross-user isolation blocks Bob from reading or writing Alice's private da
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("journal_entries").doc("j1").get());
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("dose_logs").get());
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("coping_sessions").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("clinical_assessments").get());
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("clinical_assessments").doc("ca_hack").set({
+      userId: ALICE_UID,
+      scaleType: "PHQ9",
+      responses: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      totalScore: 0,
+      severityBand: "Minimal",
+      item9Score: 0,
+      item9Flagged: false,
+      weekLabel: "",
+      completedAt: past,
+      createdAt: past,
+    })
+  );
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).set({
       userId: ALICE_UID,
@@ -351,6 +399,69 @@ test("Validation rejects shadow fields, future timestamps, invalid enum values, 
       safetyWarningSigns: "W".repeat(1005),
       createdAt: past,
       updatedAt: past,
+    })
+  );
+
+  // Clinical assessment invalid scaleType rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("clinical_assessments").doc("ca_bad_scale").set({
+      userId: ALICE_UID,
+      scaleType: "PHQ99",
+      responses: [1, 1],
+      totalScore: 2,
+      severityBand: "Minimal",
+      item9Score: 0,
+      item9Flagged: false,
+      weekLabel: "",
+      completedAt: past,
+      createdAt: past,
+    })
+  );
+
+  // Clinical assessment out-of-range totalScore (> 27) rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("clinical_assessments").doc("ca_bad_score").set({
+      userId: ALICE_UID,
+      scaleType: "PHQ9",
+      responses: [3, 3, 3, 3, 3, 3, 3, 3, 3],
+      totalScore: 30,
+      severityBand: "Severe",
+      item9Score: 3,
+      item9Flagged: true,
+      weekLabel: "",
+      completedAt: past,
+      createdAt: past,
+    })
+  );
+
+  // Clinical assessment future timestamp and shadow field rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("clinical_assessments").doc("ca_future").set({
+      userId: ALICE_UID,
+      scaleType: "GAD7",
+      responses: [1, 1, 1, 1, 0, 1, 0],
+      totalScore: 5,
+      severityBand: "Mild",
+      item9Score: 0,
+      item9Flagged: false,
+      weekLabel: "",
+      completedAt: future,
+      createdAt: future,
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("clinical_assessments").doc("ca_shadow").set({
+      userId: ALICE_UID,
+      id: "ca_shadow",
+      scaleType: "GAD7",
+      responses: [1, 1, 1, 1, 0, 1, 0],
+      totalScore: 5,
+      severityBand: "Mild",
+      item9Score: 0,
+      item9Flagged: false,
+      weekLabel: "",
+      completedAt: past,
+      createdAt: past,
     })
   );
 });

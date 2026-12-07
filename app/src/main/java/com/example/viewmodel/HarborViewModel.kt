@@ -12,10 +12,14 @@ import com.example.data.HarborDataStore
 import com.example.model.AiCompanionContext
 import com.example.model.AiInteractionStyle
 import com.example.model.ChatMessage
+import com.example.model.ClinicalAssessment
+import com.example.model.ClinicalAssessmentType
 import com.example.model.ClinicalCopingEngagement
 import com.example.model.ClinicalMedicationAdherence
 import com.example.model.ClinicalMoodMetrics
+import com.example.model.ClinicalScalesSummary
 import com.example.model.CommunityPost
+import com.example.model.WeeklyScreeningPoint
 import com.example.model.CommunityReply
 import com.example.model.CopingFavorite
 import com.example.model.CopingSession
@@ -88,6 +92,10 @@ class HarborViewModel(
     val copingSessions: StateFlow<UiState<List<CopingSession>>> =
         repository.observeCopingSessions(currentUserId)
             .toUiState("Failed to load coping practice history")
+
+    val clinicalAssessments: StateFlow<UiState<List<ClinicalAssessment>>> =
+        repository.observeClinicalAssessments(currentUserId)
+            .toUiState("Failed to load clinical check-in history")
 
     val communityPosts: StateFlow<UiState<List<CommunityPost>>> =
         repository.observeCommunityPosts(currentUserId)
@@ -508,6 +516,89 @@ class HarborViewModel(
         }
     }
 
+    // --- Standardized Clinical Check-Ins (PHQ-9, GAD-7, PHQ-2, GAD-2) ---
+
+    fun submitClinicalAssessment(
+        scaleType: ClinicalAssessmentType,
+        responses: List<Int>,
+        weekLabel: String = ""
+    ) {
+        val item9Positive = scaleType == ClinicalAssessmentType.PHQ9 &&
+            responses.size >= 9 &&
+            responses[8] > 0
+        if (item9Positive) {
+            _safetyPathwayTrigger.value = "phq9_item9"
+            _showSafetyPathway.value = true
+        }
+        if (guardReadOnly()) return
+        viewModelScope.launch {
+            val result = repository.addClinicalAssessment(
+                userId = currentUserId,
+                scaleType = scaleType,
+                responses = responses,
+                weekLabel = weekLabel
+            )
+            result.onSuccess { saved ->
+                if (saved.item9Flagged) {
+                    _safetyPathwayTrigger.value = "phq9_item9"
+                    _showSafetyPathway.value = true
+                    _statusMessages.tryEmit(
+                        "${scaleType.shortLabel} saved (${saved.totalScore}/${scaleType.maxScore} • ${saved.severityBand}). Crisis & Safety Plan opened for immediate support."
+                    )
+                } else {
+                    _statusMessages.tryEmit(
+                        "${scaleType.shortLabel} saved (${saved.totalScore}/${scaleType.maxScore} • ${saved.severityBand})."
+                    )
+                }
+            }.onFailure { err ->
+                _statusMessages.tryEmit(err.localizedMessage ?: "Could not save clinical check-in.")
+            }
+        }
+    }
+
+    fun submitWeeklyQuickPulse(
+        phq2Responses: List<Int>,
+        gad2Responses: List<Int>
+    ) {
+        if (guardReadOnly()) return
+        val existingCount = (clinicalAssessments.value as? UiState.Success)?.data
+            ?.count { it.parsedType() == ClinicalAssessmentType.PHQ2 }
+            ?: 0
+        val label = "Week ${existingCount + 1}"
+        viewModelScope.launch {
+            val phq2Res = repository.addClinicalAssessment(
+                userId = currentUserId,
+                scaleType = ClinicalAssessmentType.PHQ2,
+                responses = phq2Responses,
+                weekLabel = label
+            )
+            val gad2Res = repository.addClinicalAssessment(
+                userId = currentUserId,
+                scaleType = ClinicalAssessmentType.GAD2,
+                responses = gad2Responses,
+                weekLabel = label
+            )
+            if (phq2Res.isSuccess && gad2Res.isSuccess) {
+                val phq2Score = phq2Res.getOrNull()?.totalScore ?: 0L
+                val gad2Score = gad2Res.getOrNull()?.totalScore ?: 0L
+                _statusMessages.tryEmit(
+                    "Weekly Quick Pulse saved ($label • PHQ-2: $phq2Score/6, GAD-2: $gad2Score/6)."
+                )
+            } else {
+                val err = phq2Res.exceptionOrNull() ?: gad2Res.exceptionOrNull()
+                _statusMessages.tryEmit(err?.localizedMessage ?: "Could not save weekly quick pulse.")
+            }
+        }
+    }
+
+    fun deleteClinicalAssessment(assessmentId: String) {
+        if (guardReadOnly()) return
+        viewModelScope.launch {
+            val result = repository.deleteClinicalAssessment(currentUserId, assessmentId)
+            emitFeedback(result, "Clinical check-in removed.")
+        }
+    }
+
     // --- Community Support Forum & Privacy Controls ---
 
     fun updatePrivacySettings(
@@ -792,6 +883,7 @@ class HarborViewModel(
         val currentDoseLogs = (doseLogs.value as? UiState.Success)?.data.orEmpty()
         val currentCopingSessions = (copingSessions.value as? UiState.Success)?.data.orEmpty()
         val currentJournalEntries = (journalEntries.value as? UiState.Success)?.data.orEmpty()
+        val currentClinicalAssessments = (clinicalAssessments.value as? UiState.Success)?.data.orEmpty()
 
         _isGeneratingClinicalReport.value = true
         _clinicalReportStatusHint.value = null
@@ -807,6 +899,7 @@ class HarborViewModel(
                     doseLogs = currentDoseLogs,
                     copingSessions = currentCopingSessions,
                     journalEntries = currentJournalEntries,
+                    clinicalAssessments = currentClinicalAssessments,
                     onSwitchingToFallback = {
                         _clinicalReportStatusHint.value =
                             "High demand — switching to ${AiSupportRepository.FALLBACK_MODEL_LABEL}..."
@@ -963,10 +1056,25 @@ class HarborViewModel(
                 )
             ),
             suggestedDiscussionPoints = listOf(
+                "Review the measurable 30-day reduction in standardized screening scores (PHQ-9: 14 → 6 Mild; GAD-7: 12 → 5 Mild) and confirm which routines drove the biggest relief.",
                 "Explore the correlation between nights with fewer than 6 hours of sleep and next-day anxiety spikes.",
                 "Review gentle weekend evening cues to support evening medication consistency without added pressure.",
-                "Discuss continuing brief mid-afternoon nervous system resets before high-demand workdays.",
-                "Check in on overall energy levels and daytime side-effect tolerability over the past month."
+                "Discuss continuing brief mid-afternoon nervous system resets before high-demand workdays."
+            ),
+            clinicalScales = ClinicalScalesSummary(
+                phq9Baseline = 14,
+                phq9Latest = 6,
+                phq9SeverityBand = "Mild",
+                gad7Baseline = 12,
+                gad7Latest = 5,
+                gad7SeverityBand = "Mild",
+                weeklyScreenings = listOf(
+                    WeeklyScreeningPoint(week = "Week 1", phq2 = 4, gad2 = 4),
+                    WeeklyScreeningPoint(week = "Week 2", phq2 = 3, gad2 = 3),
+                    WeeklyScreeningPoint(week = "Week 3", phq2 = 2, gad2 = 2),
+                    WeeklyScreeningPoint(week = "Week 4", phq2 = 1, gad2 = 2)
+                ),
+                phq9Item9Flagged = false
             ),
             includedJournalThemes = false,
             daysWindow = 30,
