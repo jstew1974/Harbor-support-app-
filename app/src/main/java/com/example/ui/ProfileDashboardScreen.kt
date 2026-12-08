@@ -151,6 +151,12 @@ fun ProfileDashboardScreen(
 
                 // 1b. Clinical Check-In (PHQ-9 / GAD-7) Link Card
                 item {
+                    val phq9Cadence = remember(clinicalAssessments) {
+                        ClinicalScalesAnalytics.computeMonthlyCadence(
+                            clinicalAssessments,
+                            com.example.model.ClinicalAssessmentType.PHQ9
+                        )
+                    }
                     Card(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.tertiaryContainer
@@ -176,7 +182,7 @@ fun ProfileDashboardScreen(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = stringResource(R.string.clinical_checkins_care_card_title),
+                                        text = "${stringResource(R.string.clinical_checkins_care_card_title)} • ${phq9Cadence.badgeText}",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onTertiaryContainer
                                     )
@@ -188,9 +194,9 @@ fun ProfileDashboardScreen(
                                             val gadLabel = clinicalSummary.gad7Latest?.let {
                                                 "GAD-7: $it/21 (${clinicalSummary.gad7SeverityBand})"
                                             } ?: "GAD-7: Not logged"
-                                            "$phqLabel • $gadLabel"
+                                            "$phqLabel • $gadLabel • Screening, not diagnosis"
                                         } else {
-                                            "Nothing is lost if you miss a check-in — complete monthly PHQ-9 / GAD-7 or a 4-question weekly pulse anytime."
+                                            "Nothing is lost if you miss a check-in — complete PHQ-9 / GAD-7 (${phq9Cadence.badgeText}) or a 4-question weekly pulse anytime."
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.9f)

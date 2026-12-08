@@ -119,14 +119,105 @@ object ClinicalScaleCatalog {
     }
 
     fun briefPulseSeverityBand(score: Int): String = when {
-        score <= 2 -> "Low / Below threshold"
-        else -> "Elevated (follow-up check suggested)"
+        score <= 2 -> "Below threshold"
+        else -> "Elevated"
     }
 
     fun severityBandFor(type: ClinicalAssessmentType, totalScore: Int): String = when (type) {
         ClinicalAssessmentType.PHQ9 -> phq9SeverityBand(totalScore)
         ClinicalAssessmentType.GAD7 -> gad7SeverityBand(totalScore)
         ClinicalAssessmentType.PHQ2, ClinicalAssessmentType.GAD2 -> briefPulseSeverityBand(totalScore)
+    }
+
+    fun phq9SeverityTone(score: Int): SeverityTone = when {
+        score <= 9 -> SeverityTone.LOW_CALM
+        score <= 14 -> SeverityTone.ELEVATED
+        else -> SeverityTone.HIGH_ALERT
+    }
+
+    fun gad7SeverityTone(score: Int): SeverityTone = when {
+        score <= 9 -> SeverityTone.LOW_CALM
+        score <= 14 -> SeverityTone.ELEVATED
+        else -> SeverityTone.HIGH_ALERT
+    }
+
+    fun briefPulseSeverityTone(score: Int): SeverityTone = when {
+        score <= 2 -> SeverityTone.LOW_CALM
+        else -> SeverityTone.ELEVATED
+    }
+
+    fun severityToneFor(type: ClinicalAssessmentType, totalScore: Int): SeverityTone = when (type) {
+        ClinicalAssessmentType.PHQ9 -> phq9SeverityTone(totalScore)
+        ClinicalAssessmentType.GAD7 -> gad7SeverityTone(totalScore)
+        ClinicalAssessmentType.PHQ2, ClinicalAssessmentType.GAD2 -> briefPulseSeverityTone(totalScore)
+    }
+
+    fun severityToneForBand(band: String): SeverityTone {
+        val lower = band.lowercase()
+        return when {
+            lower.contains("severe") -> SeverityTone.HIGH_ALERT
+            lower.contains("moderate") || lower.contains("elevated") -> SeverityTone.ELEVATED
+            else -> SeverityTone.LOW_CALM
+        }
+    }
+
+    fun isElevated(type: ClinicalAssessmentType, totalScore: Int): Boolean = when (type) {
+        ClinicalAssessmentType.PHQ9 -> totalScore >= 10
+        ClinicalAssessmentType.GAD7 -> totalScore >= 10
+        ClinicalAssessmentType.PHQ2, ClinicalAssessmentType.GAD2 -> totalScore >= 3
+    }
+
+    const val SCREENING_DISCLAIMER = "Screening, not diagnosis"
+    const val PHQ9_BAND_LEGEND =
+        "PHQ-9: 0–4 (Minimal), 5–9 (Mild), 10–14 (Moderate), 15–19 (Moderately Severe), 20–27 (Severe)"
+    const val GAD7_BAND_LEGEND =
+        "GAD-7: 0–4 (Minimal), 5–9 (Mild), 10–14 (Moderate), 15–21 (Severe)"
+}
+
+enum class SeverityTone {
+    LOW_CALM,
+    ELEVATED,
+    HIGH_ALERT
+}
+
+data class MonthlyCadenceStatus(
+    val badgeText: String,
+    val detailText: String,
+    val daysUntilDue: Int
+)
+
+data class ClinicalSummaryVersionEntry(
+    val version: String,
+    val editedBy: String,
+    val editedAtLabel: String,
+    val summaryOfChange: String,
+    val phq9Snapshot: Int?,
+    val gad7Snapshot: Int?,
+    val item9FlaggedSnapshot: Boolean
+) {
+    fun toJsonObject(): JSONObject = JSONObject().apply {
+        put("version", version)
+        put("edited_by", editedBy)
+        put("edited_at", editedAtLabel)
+        put("change_note", summaryOfChange)
+        put("phq9_score", phq9Snapshot ?: JSONObject.NULL)
+        put("gad7_score", gad7Snapshot ?: JSONObject.NULL)
+        put("phq9_item9_flagged", item9FlaggedSnapshot)
+    }
+}
+
+data class ClinicianSignOff(
+    val clinicianName: String,
+    val credentials: String,
+    val signedAtLabel: String,
+    val signedVersion: String
+) {
+    fun toJsonObject(): JSONObject = JSONObject().apply {
+        put("reviewed_by_clinician", true)
+        put("clinician_name", clinicianName)
+        put("credentials", credentials)
+        put("signed_at", signedAtLabel)
+        put("signed_version", signedVersion)
     }
 }
 
@@ -270,6 +361,49 @@ object ClinicalScalesAnalytics {
             weeklyScreenings = weeklyScreenings,
             phq9Item9Flagged = phq9Item9Flagged
         )
+    }
+
+    fun computeMonthlyCadence(
+        assessments: List<ClinicalAssessment>,
+        type: ClinicalAssessmentType,
+        nowMillis: Long = System.currentTimeMillis()
+    ): MonthlyCadenceStatus {
+        val latest = assessments
+            .filter { it.parsedType() == type }
+            .maxByOrNull { it.completedAt?.toDate()?.time ?: it.createdAt?.toDate()?.time ?: 0L }
+            ?: return MonthlyCadenceStatus(
+                badgeText = "Due now",
+                detailText = "No ${type.shortLabel} logged yet — ready whenever you are",
+                daysUntilDue = 0
+            )
+        val lastMillis = latest.completedAt?.toDate()?.time
+            ?: latest.createdAt?.toDate()?.time
+            ?: nowMillis
+        val dayMs = 24L * 60L * 60L * 1000L
+        val daysElapsed = ((nowMillis - lastMillis).coerceAtLeast(0L) / dayMs).toInt()
+        val daysRemaining = 30 - daysElapsed
+        return when {
+            daysRemaining > 1 -> MonthlyCadenceStatus(
+                badgeText = "Due in $daysRemaining days",
+                detailText = "Next 30-day ${type.shortLabel} due in $daysRemaining days",
+                daysUntilDue = daysRemaining
+            )
+            daysRemaining == 1 -> MonthlyCadenceStatus(
+                badgeText = "Due in 1 day",
+                detailText = "Next 30-day ${type.shortLabel} due tomorrow",
+                daysUntilDue = 1
+            )
+            daysRemaining == 0 -> MonthlyCadenceStatus(
+                badgeText = "Due today",
+                detailText = "30-day ${type.shortLabel} window open today",
+                daysUntilDue = 0
+            )
+            else -> MonthlyCadenceStatus(
+                badgeText = "Due now",
+                detailText = "30-day ${type.shortLabel} ready when you are (nothing is lost)",
+                daysUntilDue = daysRemaining
+            )
+        }
     }
 
     fun formatDeltaLabel(baseline: Int?, latest: Int?): String {

@@ -574,7 +574,8 @@ private fun HarborAuthenticatedShell(
                             onOpenAiSupport = { navController.navigate(HarborRoutes.AI_CHAT) },
                             onOpenCoping = { navController.navigate(HarborRoutes.COPING) },
                             onOpenReports = { navController.navigate(HarborRoutes.REPORTS) },
-                            onOpenEmergency = { navController.navigate(HarborRoutes.EMERGENCY) }
+                            onOpenEmergency = { navController.navigate(HarborRoutes.EMERGENCY) },
+                            clinicalAssessments = (clinicalAssessmentsState as? UiState.Success)?.data.orEmpty()
                         )
                     }
 
@@ -673,6 +674,7 @@ private fun HarborAuthenticatedShell(
                             clinicalReportError = clinicalReportError,
                             onGenerateClinicalReport = viewModel::generateClinicalProgressReport,
                             onOpenClinicalCheckIns = { navController.navigate(HarborRoutes.CLINICAL_CHECKINS) },
+                            onOpenSafetyPathway = { viewModel.openSafetyPathway("phq9_item9") },
                             onNavigateBack = { navController.popBackStack() },
                             isReadOnlyPreview = isReadOnlyPreview,
                             onReadOnlyBlocked = viewModel::notifyReadOnlyBlocked

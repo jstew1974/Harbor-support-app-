@@ -1361,6 +1361,60 @@
       white-space: pre;
     }
 
+    .scale-legend-box {
+      background: var(--surface);
+      border: 1px solid rgba(213, 205, 192, 0.85);
+      border-radius: 12px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .scale-disclaimer-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--secondary);
+    }
+
+    .clinical-input {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--ink);
+      font-size: 12.5px;
+    }
+
+    .audit-entry {
+      padding: 7px 0;
+      border-top: 1px solid rgba(213, 205, 192, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .audit-entry:first-of-type {
+      border-top: none;
+      padding-top: 2px;
+    }
+
+    .item9-alert-box {
+      background: var(--crisis-container);
+      color: var(--on-crisis-container);
+      border: 1.5px solid var(--crisis);
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
@@ -1743,13 +1797,29 @@
         { title: "Compassionate Thought Check", category: "Cognitive Reframing", when: "2 days ago", duration: "5 min", relief: "5/5" },
         { title: "Progressive Muscle Release", category: "Somatic Calm", when: "4 days ago", duration: "6 min", relief: "5/5" }
       ],
+      profile: {
+        companionName: "Harbor",
+        emergencyContact: {
+          name: "Jordan Rivera",
+          relationship: "Trusted Friend",
+          phone: "555-0148"
+        }
+      },
+      clinicalCadence: {
+        phq9LastDaysAgo: 1,
+        gad7LastDaysAgo: 1
+      },
       safetyPlan: {
         warningSigns: "Tight chest, withdrawing from messages, staying up past midnight with racing thoughts, or skipping morning meals.",
         calmingSteps: "Start a 60-second Box Breathing reset, splash cool water on my wrists, step outside for fresh air, and name 5 steady objects in the room.",
-        distractions: "Text Jordan for a casual chat, walk around the neighborhood park, put on rain sounds, or make warm chamomile tea.",
+        distractions: "Text Jordan Rivera (Trusted Friend, 555-0148) for a casual chat, walk around the neighborhood park, put on rain sounds, or make warm chamomile tea.",
         environmentReminders: "Keep bedroom dim and uncluttered, charge my phone near the desk with 988 saved, and step away from stressful feeds."
       }
     };
+
+    const SCREENING_DISCLAIMER = "Screening, not diagnosis";
+    const PHQ9_BAND_LEGEND = "PHQ-9: 0–4 (Minimal), 5–9 (Mild), 10–14 (Moderate), 15–19 (Moderately Severe), 20–27 (Severe)";
+    const GAD7_BAND_LEGEND = "GAD-7: 0–4 (Minimal), 5–9 (Mild), 10–14 (Moderate), 15–21 (Severe)";
 
     const MOOD_META = [
       { score: 1, label: "Very Low", sub: "Struggling", full: "Very Low / Struggling", a11y: "Mood 1 of 5: Very Low, Struggling. Very difficult moment; selecting opens guided safety support." },
@@ -1762,6 +1832,43 @@
     function moodWordLabel(score) {
       const found = MOOD_META.find((m) => m.score === Math.round(score));
       return found ? found.full : "Mood";
+    }
+
+    function formatDueInDays(daysAgo) {
+      const remaining = 30 - (daysAgo || 0);
+      if (remaining > 1) return `Due in ${remaining} days`;
+      if (remaining === 1) return "Due in 1 day";
+      if (remaining === 0) return "Due today";
+      return "Due now";
+    }
+
+    function severityChipClass(band) {
+      const lower = String(band || "").toLowerCase();
+      if (lower.includes("severe")) return "chip-coral";
+      if (lower.includes("moderate") || lower.includes("elevated")) return "chip-amber";
+      return "chip-pine";
+    }
+
+    function formatNowLabel() {
+      try {
+        return new Date().toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit"
+        });
+      } catch (_) {
+        return "Just now";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     const state = {
@@ -1790,7 +1897,27 @@
       safetyKeep988: false,
       scaleMode: "phq9",
       scaleAnswers: { phq9: {}, gad7: {}, pulse: {} },
-      showClinicalJson: false
+      showClinicalJson: false,
+      previewItem9Flagged: false,
+      summaryVersionNum: 0,
+      amendedPhq9Latest: 6,
+      amendedGad7Latest: 5,
+      amendedItem9Flagged: false,
+      showCorrectionForm: false,
+      auditTrail: [
+        {
+          version: "v1.0",
+          editedBy: "Patient Check-In Record",
+          editedAt: "Day 30 Baseline → Current",
+          changeNote: "Initial validated record: PHQ-9 14 → 6 (Moderate → Mild), GAD-7 12 → 5 (Moderate → Mild), Item 9 denied.",
+          phq9Score: 6,
+          gad7Score: 5,
+          item9Flagged: false
+        }
+      ],
+      clinicianSignOff: null,
+      signOffName: "Dr. Elena Vance",
+      signOffCreds: "MD, Psychiatry"
     };
 
     const TOP_TABS = new Set(["today", "journal", "meds", "care", "community"]);
@@ -2328,7 +2455,7 @@
           </div>
           <div class="care-card-text">
             <h3>Clinical Check-In (PHQ-9 / GAD-7)</h3>
-            <p>Validated monthly PHQ-9 &amp; GAD-7 screenings and optional weekly PHQ-2 / GAD-2 quick pulses.</p>
+            <p>PHQ-9 &amp; GAD-7 (${formatDueInDays(DATA.clinicalCadence.phq9LastDaysAgo)}) and weekly PHQ-2 / GAD-2 quick pulse. ${SCREENING_DISCLAIMER}.</p>
           </div>
         </button>
 
@@ -2542,39 +2669,55 @@
       const mode = state.scaleMode;
       const answers = state.scaleAnswers[mode] || {};
       const opts = DATA.clinicalScaleOptions;
+      const phq9Due = formatDueInDays(DATA.clinicalCadence.phq9LastDaysAgo);
+      const gad7Due = formatDueInDays(DATA.clinicalCadence.gad7LastDaysAgo);
 
       let questionsHtml = "";
       let summaryBanner = "";
-      const item9Score = mode === "phq9" ? (answers[8] ?? null) : null;
 
       if (mode === "phq9") {
         const answeredCount = Object.keys(answers).length;
         const total = Object.values(answers).reduce((s, v) => s + v, 0);
+        const band = phq9Band(total);
+        const isElevated = total >= 10;
         summaryBanner = `
-          <div class="card-container" style="padding:12px 14px;gap:4px;">
+          <div class="card-container" style="padding:12px 14px;gap:6px;">
             <div class="card-header">
-              <strong style="font-size:13.5px;">Monthly PHQ-9 (Depression Screening)</strong>
+              <div>
+                <strong style="font-size:13.5px;">PHQ-9 Depression Check-In</strong>
+                <div style="font-size:11px;font-weight:600;opacity:0.85;">${phq9Due} &bull; ${SCREENING_DISCLAIMER}</div>
+              </div>
               <span class="chip chip-pine">${answeredCount}/9 answered</span>
             </div>
             <p class="muted-sm" style="color:var(--on-primary-container);">
               Over the last 2 weeks, how often have you been bothered by any of the following?
-              ${answeredCount > 0 ? `<strong>Current preview: ${total}/27 (${phq9Band(total)})</strong>` : ""}
             </p>
+            ${answeredCount > 0 ? `
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px;">
+                <strong style="font-size:13px;">Live preview: ${total}/27</strong>
+                <span class="chip ${severityChipClass(band)}" style="font-size:11px;padding:3px 9px;">${band}</span>
+                ${isElevated ? `<span class="chip ${total >= 15 ? "chip-coral" : "chip-amber"}" style="font-size:11px;padding:3px 9px;">Elevated</span>` : ""}
+                <span style="font-size:11px;opacity:0.85;">&bull; ${SCREENING_DISCLAIMER}</span>
+              </div>
+            ` : ""}
+            <div class="scale-legend-box" style="background:rgba(255,255,255,0.68);margin-top:2px;">
+              <span>${PHQ9_BAND_LEGEND}</span>
+            </div>
           </div>
         `;
         questionsHtml = DATA.phq9Questions.map((q, idx) => {
           const picked = answers[idx];
           const isItem9 = idx === 8;
           return `
-            <div class="card" style="${isItem9 && picked > 0 ? "border-color:var(--crisis);background:#FFF8F7;" : ""}">
+            <div class="card" style="${isItem9 && picked > 0 ? "border:1.5px solid var(--crisis);background:#FFF8F7;" : ""}">
               <div style="font-size:13.5px;font-weight:600;color:var(--ink);">
                 ${idx + 1}. ${q}
               </div>
               ${isItem9 && picked > 0 ? `
-                <div class="card-crisis" style="padding:10px 12px;gap:6px;">
+                <div class="item9-alert-box">
                   <strong style="font-size:12.5px;">You don't have to carry this alone.</strong>
-                  <p style="font-size:12px;">Harbor opened your Crisis &amp; Safety Plan with 1-tap access to 988 and Jordan Rivera.</p>
-                  <button type="button" class="btn-crisis" data-open-safety="phq9_item9" style="min-height:40px;font-size:12px;">Open Crisis &amp; Safety Plan</button>
+                  <p style="font-size:12px;">Harbor opened your pre-filled Crisis &amp; Safety Plan with 1-tap access to 988 and Jordan Rivera. This flag is also surfaced in red on your Clinician Summary.</p>
+                  <button type="button" class="btn-crisis" data-open-safety="phq9_item9" style="min-height:42px;font-size:12px;">Open Crisis &amp; Safety Plan (988)</button>
                 </div>
               ` : ""}
               <div class="scale-option-grid" role="radiogroup" aria-label="PHQ-9 item ${idx + 1}">
@@ -2599,16 +2742,31 @@
       } else if (mode === "gad7") {
         const answeredCount = Object.keys(answers).length;
         const total = Object.values(answers).reduce((s, v) => s + v, 0);
+        const band = gad7Band(total);
+        const isElevated = total >= 10;
         summaryBanner = `
-          <div class="card-container" style="padding:12px 14px;gap:4px;">
+          <div class="card-container" style="padding:12px 14px;gap:6px;">
             <div class="card-header">
-              <strong style="font-size:13.5px;">Monthly GAD-7 (Anxiety Screening)</strong>
+              <div>
+                <strong style="font-size:13.5px;">GAD-7 Anxiety Check-In</strong>
+                <div style="font-size:11px;font-weight:600;opacity:0.85;">${gad7Due} &bull; ${SCREENING_DISCLAIMER}</div>
+              </div>
               <span class="chip chip-pine">${answeredCount}/7 answered</span>
             </div>
             <p class="muted-sm" style="color:var(--on-primary-container);">
               Over the last 2 weeks, how often have you been bothered by the following problems?
-              ${answeredCount > 0 ? `<strong>Current preview: ${total}/21 (${gad7Band(total)})</strong>` : ""}
             </p>
+            ${answeredCount > 0 ? `
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px;">
+                <strong style="font-size:13px;">Live preview: ${total}/21</strong>
+                <span class="chip ${severityChipClass(band)}" style="font-size:11px;padding:3px 9px;">${band}</span>
+                ${isElevated ? `<span class="chip ${total >= 15 ? "chip-coral" : "chip-amber"}" style="font-size:11px;padding:3px 9px;">Elevated</span>` : ""}
+                <span style="font-size:11px;opacity:0.85;">&bull; ${SCREENING_DISCLAIMER}</span>
+              </div>
+            ` : ""}
+            <div class="scale-legend-box" style="background:rgba(255,255,255,0.68);margin-top:2px;">
+              <span>${GAD7_BAND_LEGEND}</span>
+            </div>
           </div>
         `;
         questionsHtml = DATA.gad7Questions.map((q, idx) => {
@@ -2638,16 +2796,44 @@
         const answeredCount = Object.keys(answers).length;
         const phq2 = (answers[0] || 0) + (answers[1] || 0);
         const gad2 = (answers[2] || 0) + (answers[3] || 0);
+        const phq2Elevated = phq2 >= 3;
+        const gad2Elevated = gad2 >= 3;
+        const phq2Band = phq2Elevated ? "Elevated" : "Below threshold";
+        const gad2Band = gad2Elevated ? "Elevated" : "Below threshold";
         summaryBanner = `
-          <div class="card-container" style="padding:12px 14px;gap:4px;">
+          <div class="card-container" style="padding:12px 14px;gap:6px;">
             <div class="card-header">
-              <strong style="font-size:13.5px;">Weekly Quick Pulse (PHQ-2 &amp; GAD-2)</strong>
+              <div>
+                <strong style="font-size:13.5px;">Weekly Quick Pulse (PHQ-2 &amp; GAD-2)</strong>
+                <div style="font-size:11px;font-weight:600;opacity:0.85;">Between check-ins &bull; ${SCREENING_DISCLAIMER}</div>
+              </div>
               <span class="chip chip-pine">${answeredCount}/4 answered</span>
             </div>
             <p class="muted-sm" style="color:var(--on-primary-container);">
               A gentle 4-question check-in for between-month tracking.
-              ${answeredCount > 0 ? `<strong>Preview: PHQ-2 ${phq2}/6 • GAD-2 ${gad2}/6</strong>` : ""}
             </p>
+            ${answeredCount > 0 ? `
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px;">
+                <strong style="font-size:12.5px;">PHQ-2: ${phq2}/6</strong>
+                <span class="chip ${severityChipClass(phq2Band)}" style="font-size:11px;padding:3px 9px;">${phq2Band}</span>
+                <strong style="font-size:12.5px;margin-left:4px;">GAD-2: ${gad2}/6</strong>
+                <span class="chip ${severityChipClass(gad2Band)}" style="font-size:11px;padding:3px 9px;">${gad2Band}</span>
+              </div>
+            ` : ""}
+            ${(phq2Elevated || gad2Elevated) ? `
+              <div style="background:var(--amber-soft);border:1px solid var(--amber);border-radius:12px;padding:10px 11px;margin-top:4px;display:flex;flex-direction:column;gap:8px;color:#5C3806;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <div style="flex:1;min-width:160px;font-size:12px;line-height:1.4;">
+                    <strong>Positive weekly screen (${phq2Elevated && gad2Elevated ? "PHQ-2 & GAD-2 ≥ 3" : phq2Elevated ? "PHQ-2 ≥ 3" : "GAD-2 ≥ 3"}):</strong>
+                    Consider completing the full ${phq2Elevated && gad2Elevated ? "PHQ-9 and GAD-7" : phq2Elevated ? "PHQ-9" : "GAD-7"} right now. Your answers above will carry over automatically.
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    ${phq2Elevated ? `<button type="button" class="btn-primary" data-escalate-scale="phq9" style="min-height:42px;padding:6px 13px;font-size:12px;">Start Full PHQ-9 &rarr;</button>` : ""}
+                    ${gad2Elevated ? `<button type="button" class="btn-primary" data-escalate-scale="gad7" style="min-height:42px;padding:6px 13px;font-size:12px;">Start Full GAD-7 &rarr;</button>` : ""}
+                  </div>
+                </div>
+              </div>
+            ` : ""}
           </div>
         `;
         questionsHtml = DATA.weeklyPulseQuestions.map((item, idx) => {
@@ -2680,13 +2866,13 @@
 
       return `
         <div class="card-soft" style="padding:13px 14px;background:var(--secondary-container);border-color:transparent;color:var(--on-secondary-container);">
-          <strong style="font-size:13.5px;">Calm, self-paced check-ins</strong>
+          <strong style="font-size:13.5px;">Calm, self-paced check-ins &bull; ${SCREENING_DISCLAIMER}</strong>
           <p style="font-size:12.5px;margin-top:3px;">Nothing is lost if you miss a check-in. Every option uses clear words rather than bare numbers, and your scores feed directly into your 30-Day Clinician Summary.</p>
         </div>
 
         <div class="filter-scroll" role="tablist" aria-label="Clinical check-in type">
-          <button type="button" class="filter-chip ${mode === "phq9" ? "active" : ""}" data-scale-mode="phq9">Monthly PHQ-9 (9)</button>
-          <button type="button" class="filter-chip ${mode === "gad7" ? "active" : ""}" data-scale-mode="gad7">Monthly GAD-7 (7)</button>
+          <button type="button" class="filter-chip ${mode === "phq9" ? "active" : ""}" data-scale-mode="phq9">PHQ-9 (${phq9Due})</button>
+          <button type="button" class="filter-chip ${mode === "gad7" ? "active" : ""}" data-scale-mode="gad7">GAD-7 (${gad7Due})</button>
           <button type="button" class="filter-chip ${mode === "pulse" ? "active" : ""}" data-scale-mode="pulse">Weekly Pulse (PHQ-2 / GAD-2)</button>
         </div>
 
@@ -2711,7 +2897,7 @@
                 <strong style="font-size:13px;">${h.scale} &bull; ${h.when}</strong>
                 <div class="muted-sm">${h.score} &bull; ${h.detail}</div>
               </div>
-              <span class="chip ${h.band === "Mild" || h.band === "Below Threshold" ? "chip-pine" : "chip-amber"}">${h.band}</span>
+              <span class="chip ${severityChipClass(h.band)}">${h.band}</span>
             </div>
           `).join("")}
         </div>
@@ -2721,13 +2907,58 @@
     function renderReports() {
       const r = DATA.clinicalReport;
       const cs = r.clinical_scales;
-      const phqDelta = cs.phq9_latest - cs.phq9_baseline;
-      const gadDelta = cs.gad7_latest - cs.gad7_baseline;
-      const jsonPretty = JSON.stringify({ clinical_scales: cs }, null, 2);
+      const currentVersion = `v1.${state.summaryVersionNum}`;
+      const phq9Latest = state.amendedPhq9Latest;
+      const gad7Latest = state.amendedGad7Latest;
+      const phq9SeverityBand = phq9Band(phq9Latest);
+      const gad7SeverityBand = gad7Band(gad7Latest);
+      const phqDelta = phq9Latest - cs.phq9_baseline;
+      const gadDelta = gad7Latest - cs.gad7_baseline;
+      const phq9Elevated = phq9Latest >= 10;
+      const gad7Elevated = gad7Latest >= 10;
+
+      const liveCheckInItem9Flagged = Boolean(state.scaleAnswers.phq9 && state.scaleAnswers.phq9[8] > 0);
+      const effectiveItem9Flagged = Boolean(cs.phq9_item9_flagged || state.amendedItem9Flagged || state.previewItem9Flagged || liveCheckInItem9Flagged);
+
+      const signOff = state.clinicianSignOff;
+      const needsReReview = Boolean(signOff && signOff.signedVersion !== currentVersion);
+
+      const effectiveJson = {
+        clinical_scales: {
+          phq9_baseline: cs.phq9_baseline,
+          phq9_latest: phq9Latest,
+          phq9_severity_band: phq9SeverityBand,
+          gad7_baseline: cs.gad7_baseline,
+          gad7_latest: gad7Latest,
+          gad7_severity_band: gad7SeverityBand,
+          weekly_screenings: cs.weekly_screenings,
+          phq9_item9_flagged: effectiveItem9Flagged,
+          screening_disclaimer: SCREENING_DISCLAIMER,
+          summary_version: currentVersion,
+          original_record_preserved: {
+            phq9_baseline: cs.phq9_baseline,
+            phq9_original_current: cs.phq9_latest,
+            gad7_baseline: cs.gad7_baseline,
+            gad7_original_current: cs.gad7_latest
+          },
+          clinician_sign_off: signOff ? {
+            reviewed_by_clinician: true,
+            clinician_name: signOff.clinicianName,
+            credentials: signOff.credentials,
+            signed_at: signOff.signedAt,
+            signed_version: signOff.signedVersion
+          } : null,
+          audit_trail: state.auditTrail
+        }
+      };
+      const jsonPretty = JSON.stringify(effectiveJson, null, 2);
 
       return `
         <div class="card-pine">
-          <span style="font-size:11.5px;font-weight:700;letter-spacing:0.05em;opacity:0.86;">STRUCTURED PROVIDER BRIEF</span>
+          <div class="card-header">
+            <span style="font-size:11.5px;font-weight:700;letter-spacing:0.05em;opacity:0.86;">STRUCTURED PROVIDER BRIEF</span>
+            <span style="font-size:11px;font-weight:700;background:rgba(255,255,255,0.18);padding:3px 9px;border-radius:99px;">${currentVersion}</span>
+          </div>
           <h2 style="font-family:var(--serif);font-size:21px;font-weight:600;">${r.period}</h2>
           <p style="font-size:13px;opacity:0.9;">Objective 30-day synthesis designed to share with a psychiatrist, therapist, or primary care provider.</p>
           <div class="btn-row" style="margin-top:4px;">
@@ -2739,8 +2970,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-label">Standardized Clinical Scales</div>
-              <p class="muted-sm">Validated 30-day PHQ-9, GAD-7, and weekly PHQ-2 / GAD-2 trajectory</p>
+              <div class="card-label">Standardized Clinical Scales &bull; ${currentVersion}</div>
+              <p class="muted-sm">Validated 30-day PHQ-9, GAD-7 &amp; weekly pulse &bull; ${SCREENING_DISCLAIMER}</p>
             </div>
             <button type="button" class="btn-outline" data-toggle-clinical-json="true" style="min-height:36px;padding:4px 10px;font-size:11.5px;">
               ${state.showClinicalJson ? "Hide JSON" : "JSON Schema"}
@@ -2751,25 +2982,35 @@
             <div class="scale-tile">
               <div class="card-header">
                 <strong style="font-size:12.5px;color:var(--ink);">PHQ-9</strong>
-                <span class="chip chip-pine" style="font-size:11px;padding:2px 8px;">${cs.phq9_severity_band}</span>
+                <span class="chip ${severityChipClass(phq9SeverityBand)}" style="font-size:11px;padding:2px 8px;">${phq9SeverityBand}</span>
               </div>
-              <div class="scale-score">${cs.phq9_latest} <span style="font-size:13px;font-family:var(--sans);color:var(--muted);font-weight:500;">/ 27</span></div>
-              <div class="scale-delta">Baseline ${cs.phq9_baseline} &rarr; Current ${cs.phq9_latest} (${phqDelta} pts)</div>
+              <div class="scale-score">${phq9Latest} <span style="font-size:13px;font-family:var(--sans);color:var(--muted);font-weight:500;">/ 27</span></div>
+              <div class="scale-disclaimer-tag">${SCREENING_DISCLAIMER}</div>
+              ${phq9Elevated ? `<span class="chip ${phq9Latest >= 15 ? "chip-coral" : "chip-amber"}" style="width:fit-content;font-size:10.5px;padding:2px 8px;">Elevated</span>` : ""}
+              <div class="scale-delta">Baseline ${cs.phq9_baseline} &rarr; Current ${phq9Latest} (${phqDelta > 0 ? "+" : ""}${phqDelta} pts)</div>
             </div>
             <div class="scale-tile">
               <div class="card-header">
                 <strong style="font-size:12.5px;color:var(--ink);">GAD-7</strong>
-                <span class="chip chip-pine" style="font-size:11px;padding:2px 8px;">${cs.gad7_severity_band}</span>
+                <span class="chip ${severityChipClass(gad7SeverityBand)}" style="font-size:11px;padding:2px 8px;">${gad7SeverityBand}</span>
               </div>
-              <div class="scale-score">${cs.gad7_latest} <span style="font-size:13px;font-family:var(--sans);color:var(--muted);font-weight:500;">/ 21</span></div>
-              <div class="scale-delta">Baseline ${cs.gad7_baseline} &rarr; Current ${cs.gad7_latest} (${gadDelta} pts)</div>
+              <div class="scale-score">${gad7Latest} <span style="font-size:13px;font-family:var(--sans);color:var(--muted);font-weight:500;">/ 21</span></div>
+              <div class="scale-disclaimer-tag">${SCREENING_DISCLAIMER}</div>
+              ${gad7Elevated ? `<span class="chip ${gad7Latest >= 15 ? "chip-coral" : "chip-amber"}" style="width:fit-content;font-size:10.5px;padding:2px 8px;">Elevated</span>` : ""}
+              <div class="scale-delta">Baseline ${cs.gad7_baseline} &rarr; Current ${gad7Latest} (${gadDelta > 0 ? "+" : ""}${gadDelta} pts)</div>
             </div>
+          </div>
+
+          <div class="scale-legend-box" aria-label="Standardized severity bands">
+            <strong style="color:var(--primary);font-size:11px;">Standardized Severity Bands &bull; ${SCREENING_DISCLAIMER}</strong>
+            <span>${PHQ9_BAND_LEGEND}</span>
+            <span>${GAD7_BAND_LEGEND}</span>
           </div>
 
           <div class="card-soft" style="padding:11px 12px;gap:4px;">
             <div class="card-header">
               <strong style="font-size:12px;">Weekly PHQ-2 / GAD-2 Trend (0&ndash;6)</strong>
-              <span class="muted-sm" style="font-size:11px;">Pine: PHQ-2 &bull; Clay: GAD-2</span>
+              <span class="muted-sm" style="font-size:11px;">Pine: PHQ-2 &bull; Clay: GAD-2 (&ge;3 Elevated)</span>
             </div>
             ${cs.weekly_screenings.map((w) => `
               <div class="scale-week-row">
@@ -2786,17 +3027,129 @@
             `).join("")}
           </div>
 
-          <div class="card-soft" style="padding:10px 12px;background:${cs.phq9_item9_flagged ? "var(--crisis-container)" : "var(--secondary-container)"};border-color:transparent;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:12px;color:${effectiveItem9Flagged ? "var(--crisis)" : "var(--muted)"};">PHQ-9 Item 9 Safety Status</strong>
+            <button type="button" class="filter-chip ${state.previewItem9Flagged ? "active" : ""}" data-toggle-item9-preview="true" style="min-height:32px;padding:4px 10px;font-size:11px;${state.previewItem9Flagged ? "background:var(--crisis);border-color:var(--crisis);color:#FFFFFF;" : ""}">
+              ${state.previewItem9Flagged ? "Item 9 Flagged Sample: ON" : "Preview Item 9 Flagged"}
+            </button>
+          </div>
+
+          ${effectiveItem9Flagged ? `
+            <div class="item9-alert-box" role="alert">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                <strong style="font-size:13px;color:var(--on-crisis-container);">Flagged (&ge; Several days)</strong>
+                <span class="chip chip-coral" style="border:1px solid var(--crisis);font-size:10.5px;padding:2px 8px;">Visible to Clinicians &amp; Care Partners</span>
+              </div>
+              <p style="font-size:12px;color:var(--on-crisis-container);line-height:1.4;">
+                PHQ-9 Item 9 flagged — visible to authorized clinicians &amp; care partners; 988 Lifeline and pre-filled Safety Plan surfaced immediately.
+              </p>
+              <button type="button" class="btn-crisis" data-open-safety="phq9_item9" style="width:100%;min-height:44px;font-size:12.5px;">
+                Open Crisis &amp; Safety Plan (988)
+              </button>
+            </div>
+          ` : `
+            <div class="card-soft" style="padding:10px 12px;background:var(--secondary-container);border-color:transparent;">
+              <div class="card-header">
+                <strong style="font-size:12.5px;color:var(--on-secondary-container);">Item 9 (Self-Harm Screening)</strong>
+                <span class="chip chip-pine" style="font-size:11px;padding:3px 9px;">Denied (0/3)</span>
+              </div>
+              <p style="font-size:11.5px;color:var(--on-secondary-container);opacity:0.9;">Toggle "Preview Item 9 Flagged" above to verify the red clinician-visible alert banner and crisis button.</p>
+            </div>
+          `}
+
+          <div class="card-soft" style="padding:12px;gap:8px;background:var(--surface-elevated);">
             <div class="card-header">
-              <strong style="font-size:12.5px;color:${cs.phq9_item9_flagged ? "var(--on-crisis-container)" : "var(--on-secondary-container)"};">PHQ-9 Item 9 Safety Status</strong>
-              <span class="chip ${cs.phq9_item9_flagged ? "chip-coral" : "chip-pine"}" style="font-size:11px;padding:3px 9px;">
-                ${cs.phq9_item9_flagged ? "Flagged — safety plan surfaced" : "Denied (0/3)"}
+              <strong style="font-size:13px;">Version History &amp; Audit Trail</strong>
+              <span class="chip chip-pine" style="font-size:11px;padding:2px 8px;">${currentVersion}</span>
+            </div>
+            <div style="background:var(--surface);border-radius:10px;padding:8px 10px;font-size:11.5px;">
+              <strong style="color:var(--primary);display:block;">Original Baseline &rarr; Current Record (Preserved)</strong>
+              <span class="muted-sm">PHQ-9: ${cs.phq9_baseline} &rarr; ${cs.phq9_latest} &bull; GAD-7: ${cs.gad7_baseline} &rarr; ${cs.gad7_latest}</span>
+            </div>
+            <div>
+              ${state.auditTrail.map((entry) => `
+                <div class="audit-entry">
+                  <div class="card-header">
+                    <strong style="font-size:12px;">${escapeHtml(entry.version)} &bull; ${escapeHtml(entry.editedBy)}</strong>
+                    <span class="muted-sm" style="font-size:10.5px;">${escapeHtml(entry.editedAt)}</span>
+                  </div>
+                  <p class="muted-sm" style="font-size:11.5px;">${escapeHtml(entry.changeNote)}</p>
+                </div>
+              `).join("")}
+            </div>
+            <button type="button" class="btn-outline" data-toggle-correction-form="true" style="width:100%;min-height:42px;font-size:12px;">
+              ${state.showCorrectionForm ? "Cancel Score Correction" : "Log Score Correction (Creates v1." + (state.summaryVersionNum + 1) + ")"}
+            </button>
+            ${state.showCorrectionForm ? `
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px;">
+                <strong style="font-size:12px;color:var(--primary);">Record Correction as v1.${state.summaryVersionNum + 1} (Original preserved)</strong>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <label style="font-size:11px;font-weight:600;">PHQ-9 (0–27)
+                    <input id="corrPhq9" type="number" min="0" max="27" value="${phq9Latest}" class="clinical-input" style="margin-top:3px;" />
+                  </label>
+                  <label style="font-size:11px;font-weight:600;">GAD-7 (0–21)
+                    <input id="corrGad7" type="number" min="0" max="21" value="${gad7Latest}" class="clinical-input" style="margin-top:3px;" />
+                  </label>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;">
+                  <input id="corrItem9" type="checkbox" ${effectiveItem9Flagged ? "checked" : ""} />
+                  PHQ-9 Item 9 Flagged (&ge; Several days)
+                </label>
+                <label style="font-size:11px;font-weight:600;">Edited by
+                  <input id="corrEditor" type="text" value="Dr. Elena Vance, MD" class="clinical-input" style="margin-top:3px;" />
+                </label>
+                <label style="font-size:11px;font-weight:600;">Reason for change
+                  <input id="corrReason" type="text" value="Reconciled score during follow-up visit" class="clinical-input" style="margin-top:3px;" />
+                </label>
+                <button type="button" id="saveCorrectionBtn" class="btn-primary" style="width:100%;min-height:44px;font-size:12.5px;">
+                  Save Correction as v1.${state.summaryVersionNum + 1}
+                </button>
+              </div>
+            ` : ""}
+          </div>
+
+          <div class="card-soft" style="padding:12px;gap:8px;background:${signOff && !needsReReview ? "rgba(205,232,224,0.45)" : "var(--surface-elevated)"};border:${signOff && !needsReReview ? "1.5px solid var(--primary)" : "1px solid var(--border)"};">
+            <div class="card-header">
+              <div>
+                <strong style="font-size:13px;">Clinician Review &amp; Sign-Off</strong>
+                <div class="muted-sm" style="font-size:11.5px;">
+                  ${!signOff
+                    ? `Pending clinician review for summary ${currentVersion}`
+                    : needsReReview
+                      ? `Summary updated to ${currentVersion} — re-review sign-off recommended`
+                      : `Reviewed by clinician • Summary ${currentVersion} signed`}
+                </div>
+              </div>
+              <span class="chip ${signOff && !needsReReview ? "chip-pine" : "chip-amber"}" style="font-size:11px;padding:2px 8px;">
+                ${signOff && !needsReReview ? "Reviewed" : needsReReview ? "Re-Review" : "Pending"}
               </span>
             </div>
+            ${signOff ? `
+              <div style="background:${needsReReview ? "var(--crisis-container)" : "#FFFFFF"};border:1px solid ${needsReReview ? "var(--crisis)" : "rgba(31,78,70,0.35)"};border-radius:10px;padding:9px 10px;font-size:12px;">
+                <strong style="display:block;font-size:11px;color:${needsReReview ? "var(--on-crisis-container)" : "var(--primary)"};">
+                  ${needsReReview ? `Prior Sign-Off (${escapeHtml(signOff.signedVersion)} — superseded by ${currentVersion})` : "Reviewed by clinician"}
+                </strong>
+                <div style="font-weight:700;margin-top:2px;">${escapeHtml(signOff.clinicianName)}, ${escapeHtml(signOff.credentials)}</div>
+                <div class="muted-sm" style="font-size:11px;">Signed ${escapeHtml(signOff.signedAt)} &bull; Version ${escapeHtml(signOff.signedVersion)}</div>
+              </div>
+            ` : ""}
+            ${(!signOff || needsReReview) ? `
+              <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:8px;">
+                <label style="font-size:11px;font-weight:600;">Clinician Name
+                  <input id="signOffNameInput" type="text" value="${escapeHtml(state.signOffName)}" class="clinical-input" style="margin-top:3px;" />
+                </label>
+                <label style="font-size:11px;font-weight:600;">Credentials
+                  <input id="signOffCredsInput" type="text" value="${escapeHtml(state.signOffCreds)}" class="clinical-input" style="margin-top:3px;" />
+                </label>
+              </div>
+              <button type="button" id="submitSignOffBtn" class="btn-primary" style="width:100%;min-height:44px;font-size:12.5px;">
+                ${needsReReview ? `Re-Sign Summary (${currentVersion})` : "Mark Reviewed by Clinician"}
+              </button>
+            ` : ""}
           </div>
 
           ${state.showClinicalJson ? `
-            <div class="json-preview-box" aria-label="Structured output clinical_scales JSON">${jsonPretty}</div>
+            <div class="json-preview-box" aria-label="Structured output clinical_scales JSON">${escapeHtml(jsonPretty)}</div>
           ` : ""}
 
           <button type="button" class="btn-tonal" data-nav="clinical_checkins" style="width:100%;min-height:44px;font-size:13px;">
@@ -2856,24 +3209,45 @@
       `;
     }
 
-    function renderSafetyPlanBlocks() {
+    function resolvePrefilledSafetyPlan() {
       const sp = (DATA && DATA.safetyPlan) || {};
+      const ec = (DATA && DATA.profile && DATA.profile.emergencyContact) || {
+        name: "Jordan Rivera",
+        relationship: "Trusted Friend",
+        phone: "555-0148"
+      };
+      const contactLine = `${ec.name} (${ec.relationship}, ${ec.phone})`;
+      const companion = (DATA && DATA.profile && DATA.profile.companionName) || "Harbor";
+      return {
+        warningSigns: sp.warningSigns || "Racing thoughts, tightness in chest, disrupted sleep, or pulling away from daily routines.",
+        calmingSteps: sp.calmingSteps || `Start 60-second Box Breathing in ${companion}, splash cool water on my wrists, and name 5 steady objects around me.`,
+        distractions: sp.distractions || `Reach out to ${contactLine}, step outside for a short walk, or listen to calming audio.`,
+        environmentReminders: sp.environmentReminders || `Keep 988 Lifeline and ${contactLine} within one tap, dim bright screens, and move to a quiet comfortable spot.`,
+        contactLine
+      };
+    }
+
+    function renderSafetyPlanBlocks() {
+      const sp = resolvePrefilledSafetyPlan();
       return `
+        <div class="card-soft" style="padding:10px 12px;background:var(--secondary-container);border-color:transparent;color:var(--on-secondary-container);font-size:12px;">
+          Pre-filled from your profile &amp; saved emergency contact (<strong>${escapeHtml(sp.contactLine)}</strong>) so this modal never opens blank. While feeling calm, personalize any section in your own words.
+        </div>
         <div class="safety-plan-block">
           <strong>My warning signs</strong>
-          <p>${sp.warningSigns || "Not set yet."}</p>
+          <p>${escapeHtml(sp.warningSigns)}</p>
         </div>
         <div class="safety-plan-block">
           <strong>Things that help me feel safe</strong>
-          <p>${sp.calmingSteps || "Not set yet."}</p>
+          <p>${escapeHtml(sp.calmingSteps)}</p>
         </div>
         <div class="safety-plan-block">
           <strong>Places &amp; people that distract me</strong>
-          <p>${sp.distractions || "Not set yet."}</p>
+          <p>${escapeHtml(sp.distractions)}</p>
         </div>
         <div class="safety-plan-block">
           <strong>Safe environment reminders</strong>
-          <p>${sp.environmentReminders || "Not set yet."}</p>
+          <p>${escapeHtml(sp.environmentReminders)}</p>
         </div>
       `;
     }
@@ -3118,8 +3492,8 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </div>
           <div class="care-card-text">
-            <h3>Clinical Check-In (PHQ-9 / GAD-7)</h3>
-            <p>Latest: PHQ-9 6/27 (Mild) &bull; GAD-7 5/21 (Mild). Nothing is lost if you miss a check-in.</p>
+            <h3>Clinical Check-In (PHQ-9 / GAD-7) &bull; ${formatDueInDays(DATA.clinicalCadence.phq9LastDaysAgo)}</h3>
+            <p>Latest: PHQ-9 ${state.amendedPhq9Latest}/27 (${phq9Band(state.amendedPhq9Latest)}) &bull; GAD-7 ${state.amendedGad7Latest}/21 (${gad7Band(state.amendedGad7Latest)}) &bull; ${SCREENING_DISCLAIMER}.</p>
           </div>
         </button>
 
@@ -3310,6 +3684,94 @@
       if (e.target.closest("[data-toggle-clinical-json]")) {
         state.showClinicalJson = !state.showClinicalJson;
         render();
+        return;
+      }
+
+      if (e.target.closest("[data-toggle-item9-preview]")) {
+        state.previewItem9Flagged = !state.previewItem9Flagged;
+        render();
+        return;
+      }
+
+      if (e.target.closest("[data-toggle-correction-form]")) {
+        state.showCorrectionForm = !state.showCorrectionForm;
+        render();
+        return;
+      }
+
+      if (e.target.closest("#saveCorrectionBtn")) {
+        const phqInput = document.getElementById("corrPhq9");
+        const gadInput = document.getElementById("corrGad7");
+        const item9Input = document.getElementById("corrItem9");
+        const editorInput = document.getElementById("corrEditor");
+        const reasonInput = document.getElementById("corrReason");
+        const parsedPhq = Math.max(0, Math.min(27, parseInt(phqInput ? phqInput.value : state.amendedPhq9Latest, 10) || 0));
+        const parsedGad = Math.max(0, Math.min(21, parseInt(gadInput ? gadInput.value : state.amendedGad7Latest, 10) || 0));
+        const item9Checked = Boolean(item9Input && item9Input.checked);
+        const editor = (editorInput && editorInput.value.trim()) || "Dr. Elena Vance, MD";
+        const reason = (reasonInput && reasonInput.value.trim()) || "Score correction logged";
+        state.summaryVersionNum += 1;
+        state.amendedPhq9Latest = parsedPhq;
+        state.amendedGad7Latest = parsedGad;
+        state.amendedItem9Flagged = item9Checked;
+        if (item9Checked) state.previewItem9Flagged = false;
+        state.auditTrail.push({
+          version: `v1.${state.summaryVersionNum}`,
+          editedBy: editor,
+          editedAt: formatNowLabel(),
+          changeNote: `${reason} (PHQ-9: ${parsedPhq}/27 ${phq9Band(parsedPhq)}, GAD-7: ${parsedGad}/21 ${gad7Band(parsedGad)}, Item 9: ${item9Checked ? "Flagged" : "Denied"})`,
+          phq9Score: parsedPhq,
+          gad7Score: parsedGad,
+          item9Flagged: item9Checked
+        });
+        state.showCorrectionForm = false;
+        render();
+        return;
+      }
+
+      if (e.target.closest("#submitSignOffBtn")) {
+        const nameEl = document.getElementById("signOffNameInput");
+        const credsEl = document.getElementById("signOffCredsInput");
+        const name = (nameEl && nameEl.value.trim()) || state.signOffName || "Dr. Elena Vance";
+        const creds = (credsEl && credsEl.value.trim()) || state.signOffCreds || "MD, Psychiatry";
+        const ver = `v1.${state.summaryVersionNum}`;
+        const ts = formatNowLabel();
+        state.signOffName = name;
+        state.signOffCreds = creds;
+        state.clinicianSignOff = {
+          clinicianName: name,
+          credentials: creds,
+          signedAt: ts,
+          signedVersion: ver
+        };
+        state.auditTrail.push({
+          version: ver,
+          editedBy: `${name}, ${creds}`,
+          editedAt: ts,
+          changeNote: "Clinician digital sign-off recorded (Reviewed by clinician).",
+          phq9Score: state.amendedPhq9Latest,
+          gad7Score: state.amendedGad7Latest,
+          item9Flagged: Boolean(state.amendedItem9Flagged || state.previewItem9Flagged)
+        });
+        render();
+        return;
+      }
+
+      const escalateBtn = e.target.closest("[data-escalate-scale]");
+      if (escalateBtn) {
+        const target = escalateBtn.dataset.escalateScale;
+        const pulse = state.scaleAnswers.pulse || {};
+        if (target === "phq9") {
+          if (pulse[0] !== undefined) state.scaleAnswers.phq9[0] = pulse[0];
+          if (pulse[1] !== undefined) state.scaleAnswers.phq9[1] = pulse[1];
+          state.scaleMode = "phq9";
+        } else if (target === "gad7") {
+          if (pulse[2] !== undefined) state.scaleAnswers.gad7[0] = pulse[2];
+          if (pulse[3] !== undefined) state.scaleAnswers.gad7[1] = pulse[3];
+          state.scaleMode = "gad7";
+        }
+        render();
+        screenBody.scrollTop = 0;
         return;
       }
 

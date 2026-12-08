@@ -89,6 +89,7 @@ fun ClinicalReportsScreen(
     clinicalReportError: String? = null,
     onGenerateClinicalReport: (daysWindow: Int, includeJournalThemes: Boolean) -> Unit = { _, _ -> },
     onOpenClinicalCheckIns: () -> Unit = {},
+    onOpenSafetyPathway: () -> Unit = {},
     isReadOnlyPreview: Boolean = false,
     onReadOnlyBlocked: () -> Unit = {}
 ) {
@@ -206,7 +207,9 @@ fun ClinicalReportsScreen(
                     StandardizedClinicalScalesCard(
                         summary = clinicalScalesSummary,
                         daysWindow = daysWindow,
-                        onOpenClinicalCheckIns = onOpenClinicalCheckIns
+                        onOpenClinicalCheckIns = onOpenClinicalCheckIns,
+                        onOpenSafetyPathway = onOpenSafetyPathway,
+                        isReadOnlyPreview = isReadOnlyPreview
                     )
                 }
 

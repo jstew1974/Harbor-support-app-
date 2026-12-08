@@ -21,9 +21,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.HealthAndSafety
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material3.Button
@@ -64,6 +66,8 @@ import com.example.model.ClinicalAssessment
 import com.example.model.ClinicalAssessmentType
 import com.example.model.ClinicalScaleCatalog
 import com.example.model.ClinicalScaleQuestion
+import com.example.model.ClinicalScalesAnalytics
+import com.example.model.SeverityTone
 import com.example.ui.theme.CrisisCoral
 import com.example.ui.theme.CrisisCoralContainer
 import com.example.ui.theme.OnCrisisCoralContainer
@@ -101,6 +105,12 @@ fun ClinicalCheckInsScreen(
     val gad7Total = remember(gad7Answers) { gad7Answers.sum() }
     val phq2Total = remember(phq2Answers) { phq2Answers.sum() }
     val gad2Total = remember(gad2Answers) { gad2Answers.sum() }
+    val phq9Cadence = remember(assessments) {
+        ClinicalScalesAnalytics.computeMonthlyCadence(assessments, ClinicalAssessmentType.PHQ9)
+    }
+    val gad7Cadence = remember(assessments) {
+        ClinicalScalesAnalytics.computeMonthlyCadence(assessments, ClinicalAssessmentType.GAD7)
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -176,12 +186,12 @@ fun ClinicalCheckInsScreen(
                     }
                 }
 
-                // 3-Mode Selector: Monthly PHQ-9, Monthly GAD-7, Weekly Quick Pulse
+                // 3-Mode Selector with dynamic due-date cadence (replaces static "Monthly")
                 item {
                     val modes = listOf(
-                        ClinicalCheckInMode.PHQ9 to stringResource(R.string.clinical_checkins_phq9_tab),
-                        ClinicalCheckInMode.GAD7 to stringResource(R.string.clinical_checkins_gad7_tab),
-                        ClinicalCheckInMode.WEEKLY_PULSE to stringResource(R.string.clinical_checkins_weekly_tab)
+                        Triple(ClinicalCheckInMode.PHQ9, stringResource(R.string.clinical_checkins_phq9_tab), phq9Cadence.badgeText),
+                        Triple(ClinicalCheckInMode.GAD7, stringResource(R.string.clinical_checkins_gad7_tab), gad7Cadence.badgeText),
+                        Triple(ClinicalCheckInMode.WEEKLY_PULSE, stringResource(R.string.clinical_checkins_weekly_tab), "4 items")
                     )
                     Row(
                         modifier = Modifier
@@ -189,17 +199,17 @@ fun ClinicalCheckInsScreen(
                             .testTag("clinical_mode_selector"),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        modes.forEach { (tabMode, label) ->
+                        modes.forEach { (tabMode, label, cadenceSub) ->
                             val isSelected = mode == tabMode
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 48.dp)
+                                    .heightIn(min = 56.dp)
                                     .clip(RoundedCornerShape(14.dp))
                                     .semantics(mergeDescendants = true) {
                                         role = Role.Tab
                                         selected = isSelected
-                                        contentDescription = "Select $label clinical check-in"
+                                        contentDescription = "Select $label clinical check-in, $cadenceSub"
                                     }
                                     .clickable { mode = tabMode }
                                     .testTag("clinical_mode_${tabMode.tagSuffix}"),
@@ -212,9 +222,10 @@ fun ClinicalCheckInsScreen(
                                     else MaterialTheme.colorScheme.outlineVariant
                                 )
                             ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
                                 ) {
                                     Text(
                                         text = label,
@@ -224,24 +235,75 @@ fun ClinicalCheckInsScreen(
                                         else MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center
                                     )
+                                    Text(
+                                        text = cadenceSub,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isSelected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
                             }
                         }
                     }
                 }
 
-                // Timeframe instruction header
+                // Timeframe & Actionable Cadence Header
                 item {
                     val scaleHeader = when (mode) {
-                        ClinicalCheckInMode.PHQ9 -> "Monthly PHQ-9 • Depression Check-In (9 items)"
-                        ClinicalCheckInMode.GAD7 -> "Monthly GAD-7 • Anxiety Check-In (7 items)"
+                        ClinicalCheckInMode.PHQ9 -> "PHQ-9 Depression Check-In (9 items)"
+                        ClinicalCheckInMode.GAD7 -> "GAD-7 Anxiety Check-In (7 items)"
                         ClinicalCheckInMode.WEEKLY_PULSE -> "Weekly PHQ-2 & GAD-2 Quick Pulse (4 items)"
                     }
+                    val cadenceDetail = when (mode) {
+                        ClinicalCheckInMode.PHQ9 -> phq9Cadence.detailText
+                        ClinicalCheckInMode.GAD7 -> gad7Cadence.detailText
+                        ClinicalCheckInMode.WEEKLY_PULSE -> "Between-month pulse • Escalates to full PHQ-9 / GAD-7 if ≥ 3"
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = scaleHeader,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Schedule,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = when (mode) {
+                                            ClinicalCheckInMode.PHQ9 -> phq9Cadence.badgeText
+                                            ClinicalCheckInMode.GAD7 -> gad7Cadence.badgeText
+                                            ClinicalCheckInMode.WEEKLY_PULSE -> "Weekly"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
+                            }
+                        }
                         Text(
-                            text = scaleHeader,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground
+                            text = "$cadenceDetail • ${stringResource(R.string.clinical_scales_screening_disclaimer)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Text(
                             text = stringResource(R.string.clinical_checkins_timeframe_prompt),
@@ -340,13 +402,14 @@ fun ClinicalCheckInsScreen(
                     }
                 }
 
-                // Live Score Preview + Save CTA + Link to 30-Day Report
+                // Live Score Preview + Color Severity Pills + Disclaimer + Weekly Pulse Escalation
                 item {
                     Card(
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                         ),
                         shape = MaterialTheme.shapes.large,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("clinical_score_summary_card")
@@ -358,16 +421,45 @@ fun ClinicalCheckInsScreen(
                             when (mode) {
                                 ClinicalCheckInMode.PHQ9 -> {
                                     val band = ClinicalScaleCatalog.phq9SeverityBand(phq9Total)
+                                    val tone = ClinicalScaleCatalog.phq9SeverityTone(phq9Total)
+                                    val elevated = ClinicalScaleCatalog.isElevated(ClinicalAssessmentType.PHQ9, phq9Total)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = "PHQ-9 Score: $phq9Total / 27",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.clinical_scales_screening_disclaimer),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            ClinicalSeverityPill(
+                                                label = band,
+                                                tone = tone,
+                                                modifier = Modifier.testTag("live_phq9_severity_pill")
+                                            )
+                                            if (elevated) {
+                                                ClinicalSeverityPill(
+                                                    label = "Elevated",
+                                                    tone = tone,
+                                                    modifier = Modifier.testTag("live_phq9_elevated_pill")
+                                                )
+                                            }
+                                        }
+                                    }
                                     Text(
-                                        text = "PHQ-9 Score: $phq9Total / 27 • $band",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Text(
-                                        text = "Standard bands: 0–4 Minimal • 5–9 Mild • 10–14 Moderate • 15–19 Moderately Severe • 20–27 Severe",
+                                        text = stringResource(R.string.clinical_scales_phq9_legend),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Button(
                                         onClick = {
@@ -394,16 +486,45 @@ fun ClinicalCheckInsScreen(
 
                                 ClinicalCheckInMode.GAD7 -> {
                                     val band = ClinicalScaleCatalog.gad7SeverityBand(gad7Total)
+                                    val tone = ClinicalScaleCatalog.gad7SeverityTone(gad7Total)
+                                    val elevated = ClinicalScaleCatalog.isElevated(ClinicalAssessmentType.GAD7, gad7Total)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = "GAD-7 Score: $gad7Total / 21",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.clinical_scales_screening_disclaimer),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            ClinicalSeverityPill(
+                                                label = band,
+                                                tone = tone,
+                                                modifier = Modifier.testTag("live_gad7_severity_pill")
+                                            )
+                                            if (elevated) {
+                                                ClinicalSeverityPill(
+                                                    label = "Elevated",
+                                                    tone = tone,
+                                                    modifier = Modifier.testTag("live_gad7_elevated_pill")
+                                                )
+                                            }
+                                        }
+                                    }
                                     Text(
-                                        text = "GAD-7 Score: $gad7Total / 21 • $band",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Text(
-                                        text = "Standard bands: 0–4 Minimal • 5–9 Mild • 10–14 Moderate • 15–21 Severe",
+                                        text = stringResource(R.string.clinical_scales_gad7_legend),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Button(
                                         onClick = {
@@ -426,17 +547,183 @@ fun ClinicalCheckInsScreen(
                                 }
 
                                 ClinicalCheckInMode.WEEKLY_PULSE -> {
-                                    Text(
-                                        text = "Weekly Quick Pulse • PHQ-2: $phq2Total/6 • GAD-2: $gad2Total/6",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Text(
-                                        text = "A score of 3 or higher on PHQ-2 or GAD-2 suggests following up with the full monthly PHQ-9 or GAD-7 when ready.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                                    )
+                                    val phq2Elevated = phq2Total >= 3
+                                    val gad2Elevated = gad2Total >= 3
+                                    val phq2Tone = ClinicalScaleCatalog.briefPulseSeverityTone(phq2Total)
+                                    val gad2Tone = ClinicalScaleCatalog.briefPulseSeverityTone(gad2Total)
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            text = "Weekly Quick Pulse • ${stringResource(R.string.clinical_scales_screening_disclaimer)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = MaterialTheme.colorScheme.surface,
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.padding(10.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "PHQ-2: $phq2Total / 6",
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                    ClinicalSeverityPill(
+                                                        label = if (phq2Elevated) "Elevated" else "Below threshold",
+                                                        tone = phq2Tone,
+                                                        modifier = Modifier.testTag("live_phq2_severity_pill")
+                                                    )
+                                                }
+                                            }
+                                            Surface(
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = MaterialTheme.colorScheme.surface,
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.padding(10.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "GAD-2: $gad2Total / 6",
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                    ClinicalSeverityPill(
+                                                        label = if (gad2Elevated) "Elevated" else "Below threshold",
+                                                        tone = gad2Tone,
+                                                        modifier = Modifier.testTag("live_gad2_severity_pill")
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // One-Tap Weekly Pulse Escalation right next to recommendation text
+                                    if (phq2Elevated || gad2Elevated) {
+                                        Surface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("weekly_pulse_escalation_banner")
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    Text(
+                                                        text = if (phq2Elevated && gad2Elevated) {
+                                                            "PHQ-2 and GAD-2 are elevated (≥ 3). Follow up with the full PHQ-9 or GAD-7 now."
+                                                        } else if (phq2Elevated) {
+                                                            "PHQ-2 is elevated (≥ 3). Follow up with the full PHQ-9 when ready."
+                                                        } else {
+                                                            "GAD-2 is elevated (≥ 3). Follow up with the full GAD-7 when ready."
+                                                        },
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                    if (phq2Elevated && !gad2Elevated) {
+                                                        Button(
+                                                            onClick = {
+                                                                phq9Answers = phq9Answers.toMutableList().also {
+                                                                    it[0] = phq2Answers[0]
+                                                                    it[1] = phq2Answers[1]
+                                                                }
+                                                                mode = ClinicalCheckInMode.PHQ9
+                                                            },
+                                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                                            modifier = Modifier
+                                                                .heightIn(min = 48.dp)
+                                                                .testTag("escalate_to_phq9_button")
+                                                        ) {
+                                                            Text("Start PHQ-9")
+                                                            Spacer(Modifier.width(4.dp))
+                                                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        }
+                                                    } else if (gad2Elevated && !phq2Elevated) {
+                                                        Button(
+                                                            onClick = {
+                                                                gad7Answers = gad7Answers.toMutableList().also {
+                                                                    it[0] = gad2Answers[0]
+                                                                    it[1] = gad2Answers[1]
+                                                                }
+                                                                mode = ClinicalCheckInMode.GAD7
+                                                            },
+                                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                                            modifier = Modifier
+                                                                .heightIn(min = 48.dp)
+                                                                .testTag("escalate_to_gad7_button")
+                                                        ) {
+                                                            Text("Start GAD-7")
+                                                            Spacer(Modifier.width(4.dp))
+                                                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        }
+                                                    }
+                                                }
+                                                if (phq2Elevated && gad2Elevated) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        Button(
+                                                            onClick = {
+                                                                phq9Answers = phq9Answers.toMutableList().also {
+                                                                    it[0] = phq2Answers[0]
+                                                                    it[1] = phq2Answers[1]
+                                                                }
+                                                                mode = ClinicalCheckInMode.PHQ9
+                                                            },
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .heightIn(min = 48.dp)
+                                                                .testTag("escalate_to_phq9_button")
+                                                        ) {
+                                                            Text("Start PHQ-9")
+                                                        }
+                                                        FilledTonalButton(
+                                                            onClick = {
+                                                                gad7Answers = gad7Answers.toMutableList().also {
+                                                                    it[0] = gad2Answers[0]
+                                                                    it[1] = gad2Answers[1]
+                                                                }
+                                                                mode = ClinicalCheckInMode.GAD7
+                                                            },
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .heightIn(min = 48.dp)
+                                                                .testTag("escalate_to_gad7_button")
+                                                        ) {
+                                                            Text("Start GAD-7")
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        Text(
+                                            text = "A score of 3 or higher on PHQ-2 or GAD-2 surfaces a one-tap option to launch the full PHQ-9 or GAD-7.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+
                                     Button(
                                         onClick = {
                                             if (isReadOnlyPreview) {
@@ -712,12 +999,24 @@ private fun ClinicalAssessmentHistoryRow(
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "${assessment.totalScore}/${type.maxScore} • ${assessment.severityBand}",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "${assessment.totalScore}/${type.maxScore}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    ClinicalSeverityPill(
+                        label = assessment.severityBand,
+                        tone = ClinicalScaleCatalog.severityToneFor(type, assessment.totalScore.toInt())
+                    )
+                }
                 Text(
                     text = metaLabel,
                     style = MaterialTheme.typography.bodySmall,
@@ -732,5 +1031,43 @@ private fun ClinicalAssessmentHistoryRow(
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun ClinicalSeverityPill(
+    label: String,
+    tone: SeverityTone,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = when (tone) {
+        SeverityTone.LOW_CALM -> MaterialTheme.colorScheme.secondaryContainer
+        SeverityTone.ELEVATED -> MaterialTheme.colorScheme.tertiaryContainer
+        SeverityTone.HIGH_ALERT -> CrisisCoralContainer
+    }
+    val contentColor = when (tone) {
+        SeverityTone.LOW_CALM -> MaterialTheme.colorScheme.onSecondaryContainer
+        SeverityTone.ELEVATED -> MaterialTheme.colorScheme.onTertiaryContainer
+        SeverityTone.HIGH_ALERT -> OnCrisisCoralContainer
+    }
+    val borderStroke = when (tone) {
+        SeverityTone.LOW_CALM -> null
+        SeverityTone.ELEVATED -> BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f))
+        SeverityTone.HIGH_ALERT -> BorderStroke(1.dp, CrisisCoral)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = containerColor,
+        border = borderStroke,
+        modifier = modifier
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = contentColor,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+        )
     }
 }

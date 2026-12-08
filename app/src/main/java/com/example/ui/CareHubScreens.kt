@@ -79,6 +79,9 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.UiState
 import com.example.data.BuiltInCopingResources
+import com.example.model.ClinicalAssessment
+import com.example.model.ClinicalAssessmentType
+import com.example.model.ClinicalScalesAnalytics
 import com.example.model.CopingFavorite
 import com.example.model.CopingSkillFilterMapper
 import com.example.model.EmergencyContact
@@ -96,8 +99,12 @@ fun CareHubScreen(
     onOpenCoping: () -> Unit,
     onOpenReports: () -> Unit,
     onOpenEmergency: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    clinicalAssessments: List<ClinicalAssessment> = emptyList()
 ) {
+    val phq9Cadence = remember(clinicalAssessments) {
+        ClinicalScalesAnalytics.computeMonthlyCadence(clinicalAssessments, ClinicalAssessmentType.PHQ9)
+    }
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier
@@ -134,7 +141,7 @@ fun CareHubScreen(
             item {
                 CareFeatureCard(
                     title = stringResource(R.string.clinical_checkins_care_card_title),
-                    subtitle = stringResource(R.string.clinical_checkins_care_card_subtitle),
+                    subtitle = "PHQ-9 & GAD-7 (${phq9Cadence.badgeText}) plus a 4-question weekly pulse for your clinician summary. Screening, not diagnosis.",
                     icon = Icons.Filled.HealthAndSafety,
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1050,6 +1057,7 @@ fun EmergencyContactsScreen(
                 item {
                     PersonalSafetyPlanCard(
                         userProfile = userProfile,
+                        contacts = (contactsState as? UiState.Success)?.data.orEmpty(),
                         onEditClick = {
                             if (isReadOnlyPreview) onReadOnlyBlocked()
                             else showEditSafetyPlanDialog = true
@@ -1221,6 +1229,7 @@ fun EmergencyContactsScreen(
     if (showEditSafetyPlanDialog) {
         EditSafetyPlanDialog(
             userProfile = userProfile,
+            contacts = (contactsState as? UiState.Success)?.data.orEmpty(),
             onDismiss = { showEditSafetyPlanDialog = false },
             onSave = { warningSigns, calmingSteps, distractions, environmentReminders ->
                 onUpdateSafetyPlan(warningSigns, calmingSteps, distractions, environmentReminders)

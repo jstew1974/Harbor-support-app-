@@ -368,6 +368,7 @@ fun SafetyPathwayDialog(
                             )
                             PersonalSafetyPlanCard(
                                 userProfile = userProfile,
+                                contacts = contacts,
                                 onEditClick = {
                                     if (isReadOnlyPreview) onReadOnlyBlocked()
                                     else showEditSafetyPlanDialog = true
@@ -493,6 +494,7 @@ fun SafetyPathwayDialog(
     if (showEditSafetyPlanDialog) {
         EditSafetyPlanDialog(
             userProfile = userProfile,
+            contacts = contacts,
             onDismiss = { showEditSafetyPlanDialog = false },
             onSave = { warningSigns, calmingSteps, distractions, environmentReminders ->
                 onUpdateSafetyPlan(warningSigns, calmingSteps, distractions, environmentReminders)
@@ -1210,17 +1212,79 @@ private fun SafetyPathwayStep4ReachOut(
     }
 }
 
+private data class ResolvedSafetyPlanField(
+    val text: String,
+    val isPrefilled: Boolean
+)
+
+private data class ResolvedSafetyPlan(
+    val warningSigns: ResolvedSafetyPlanField,
+    val calmingSteps: ResolvedSafetyPlanField,
+    val distractions: ResolvedSafetyPlanField,
+    val environmentReminders: ResolvedSafetyPlanField
+)
+
+private fun resolvePrefilledSafetyPlan(
+    userProfile: UserProfile?,
+    contacts: List<EmergencyContact>
+): ResolvedSafetyPlan {
+    val primary = contacts.firstOrNull { it.primaryContact } ?: contacts.firstOrNull()
+    val contactRef = primary?.let { "${it.name} (${it.relationship}, ${it.phoneNumber})" }
+        ?: "my saved trusted contact or 988"
+    val companionName = userProfile?.aiName?.trim()?.ifBlank { "Harbor" } ?: "Harbor"
+
+    val rawWarning = userProfile?.safetyWarningSigns?.trim().orEmpty()
+    val rawCalming = userProfile?.safetyCalmingSteps?.trim().orEmpty()
+    val rawDistractions = userProfile?.safetyDistractions?.trim().orEmpty()
+    val rawEnvironment = userProfile?.safetyEnvironmentReminders?.trim().orEmpty()
+
+    return ResolvedSafetyPlan(
+        warningSigns = if (rawWarning.isNotBlank()) {
+            ResolvedSafetyPlanField(rawWarning, isPrefilled = false)
+        } else {
+            ResolvedSafetyPlanField(
+                "Disrupted sleep, tight chest, pulling away from messages, or feeling overwhelmed.",
+                isPrefilled = true
+            )
+        },
+        calmingSteps = if (rawCalming.isNotBlank()) {
+            ResolvedSafetyPlanField(rawCalming, isPrefilled = false)
+        } else {
+            ResolvedSafetyPlanField(
+                "Start a 60-second Box Breathing reset in $companionName, splash cool water on wrists, and focus on 5 steady objects nearby.",
+                isPrefilled = true
+            )
+        },
+        distractions = if (rawDistractions.isNotBlank()) {
+            ResolvedSafetyPlanField(rawDistractions, isPrefilled = false)
+        } else {
+            ResolvedSafetyPlanField(
+                "Reach out to $contactRef for a low-pressure check-in, step outside for fresh air, or listen to calming audio.",
+                isPrefilled = true
+            )
+        },
+        environmentReminders = if (rawEnvironment.isNotBlank()) {
+            ResolvedSafetyPlanField(rawEnvironment, isPrefilled = false)
+        } else {
+            ResolvedSafetyPlanField(
+                "Keep phone charged with 988 and $contactRef on favorites, dim harsh lights, and step away from stressful feeds.",
+                isPrefilled = true
+            )
+        }
+    )
+}
+
 @Composable
 fun PersonalSafetyPlanCard(
     userProfile: UserProfile?,
     onEditClick: () -> Unit,
+    contacts: List<EmergencyContact> = emptyList(),
     isReadOnlyPreview: Boolean = false,
     compact: Boolean = false
 ) {
-    val warningSigns = userProfile?.safetyWarningSigns?.trim().orEmpty()
-    val calmingSteps = userProfile?.safetyCalmingSteps?.trim().orEmpty()
-    val distractions = userProfile?.safetyDistractions?.trim().orEmpty()
-    val environmentReminders = userProfile?.safetyEnvironmentReminders?.trim().orEmpty()
+    val resolved = remember(userProfile, contacts) {
+        resolvePrefilledSafetyPlan(userProfile, contacts)
+    }
 
     ElevatedCard(
         modifier = Modifier
@@ -1280,29 +1344,58 @@ fun PersonalSafetyPlanCard(
                 }
             }
 
+            // Gentle calm-time prompt so users personalize while calm & never face a blank modal
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("safety_plan_calm_prompt_banner"),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Spa,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.safety_plan_calm_prompt),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+
             SafetyPlanSectionBlock(
                 icon = Icons.Filled.WarningAmber,
                 title = stringResource(R.string.safety_plan_warning_signs_label),
-                content = warningSigns,
-                placeholder = stringResource(R.string.safety_plan_empty_prompt)
+                content = resolved.warningSigns.text,
+                isPrefilled = resolved.warningSigns.isPrefilled
             )
             SafetyPlanSectionBlock(
                 icon = Icons.Filled.SelfImprovement,
                 title = stringResource(R.string.safety_plan_calming_steps_label),
-                content = calmingSteps,
-                placeholder = stringResource(R.string.safety_plan_empty_prompt)
+                content = resolved.calmingSteps.text,
+                isPrefilled = resolved.calmingSteps.isPrefilled
             )
             SafetyPlanSectionBlock(
                 icon = Icons.Filled.Place,
                 title = stringResource(R.string.safety_plan_distractions_label),
-                content = distractions,
-                placeholder = stringResource(R.string.safety_plan_empty_prompt)
+                content = resolved.distractions.text,
+                isPrefilled = resolved.distractions.isPrefilled
             )
             SafetyPlanSectionBlock(
                 icon = Icons.Filled.Home,
                 title = stringResource(R.string.safety_plan_environment_label),
-                content = environmentReminders,
-                placeholder = stringResource(R.string.safety_plan_empty_prompt)
+                content = resolved.environmentReminders.text,
+                isPrefilled = resolved.environmentReminders.isPrefilled
             )
         }
     }
@@ -1313,7 +1406,7 @@ private fun SafetyPlanSectionBlock(
     icon: ImageVector,
     title: String,
     content: String,
-    placeholder: String
+    isPrefilled: Boolean = false
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -1327,27 +1420,46 @@ private fun SafetyPlanSectionBlock(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                if (isPrefilled) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = "Pre-filled",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
             }
             Text(
-                text = content.ifBlank { placeholder },
+                text = content,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (content.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
-                else MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -1357,12 +1469,16 @@ private fun SafetyPlanSectionBlock(
 fun EditSafetyPlanDialog(
     userProfile: UserProfile?,
     onDismiss: () -> Unit,
-    onSave: (String, String, String, String) -> Unit
+    onSave: (String, String, String, String) -> Unit,
+    contacts: List<EmergencyContact> = emptyList()
 ) {
-    var warningSigns by remember(userProfile) { mutableStateOf(userProfile?.safetyWarningSigns.orEmpty()) }
-    var calmingSteps by remember(userProfile) { mutableStateOf(userProfile?.safetyCalmingSteps.orEmpty()) }
-    var distractions by remember(userProfile) { mutableStateOf(userProfile?.safetyDistractions.orEmpty()) }
-    var environmentReminders by remember(userProfile) { mutableStateOf(userProfile?.safetyEnvironmentReminders.orEmpty()) }
+    val resolved = remember(userProfile, contacts) {
+        resolvePrefilledSafetyPlan(userProfile, contacts)
+    }
+    var warningSigns by remember(resolved) { mutableStateOf(resolved.warningSigns.text) }
+    var calmingSteps by remember(resolved) { mutableStateOf(resolved.calmingSteps.text) }
+    var distractions by remember(resolved) { mutableStateOf(resolved.distractions.text) }
+    var environmentReminders by remember(resolved) { mutableStateOf(resolved.environmentReminders.text) }
 
     AlertDialog(
         onDismissRequest = onDismiss,

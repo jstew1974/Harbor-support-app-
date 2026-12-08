@@ -167,7 +167,15 @@
     <string name="clinical_checkins_item9_open_safety">Open Crisis &amp; Safety Plan</string>
     <string name="safety_pathway_subtitle_phq9_item9">You shared thoughts of self-harm or feeling better off dead on PHQ-9 Item 9. Free, confidential 988 support and your saved emergency contact are one tap away.</string>
     <string name="clinical_scales_section_title">Standardized Clinical Scales</string>
-    <string name="clinical_scales_section_subtitle">Validated PHQ-9, GAD-7 &amp; weekly PHQ-2 / GAD-2 progression across this reporting window</string>
+    <string name="clinical_scales_section_subtitle">Validated PHQ-9, GAD-7 &amp; weekly PHQ-2 / GAD-2 progression • Screening, not diagnosis</string>
+    <string name="clinical_scales_screening_disclaimer">Screening, not diagnosis</string>
+    <string name="clinical_scales_phq9_legend">PHQ-9: 0–4 (Minimal), 5–9 (Mild), 10–14 (Moderate), 15–19 (Moderately Severe), 20–27 (Severe)</string>
+    <string name="clinical_scales_gad7_legend">GAD-7: 0–4 (Minimal), 5–9 (Mild), 10–14 (Moderate), 15–21 (Severe)</string>
     <string name="clinical_scales_item9_label">PHQ-9 Item 9 Safety Status</string>
+    <string name="clinical_scales_item9_clinician_flagged">Flagged — visible to authorized clinicians &amp; care partners; 988 &amp; safety plan surfaced</string>
     <string name="clinical_scales_open_checkins">Open Clinical Check-Ins</string>
+    <string name="safety_plan_calm_prompt">Pre-filled from your profile &amp; saved emergency contact so this space is never blank. While feeling calm, personalize any section in your own words.</string>
+    <string name="clinician_signoff_title">Clinician Review &amp; Sign-Off</string>
+    <string name="clinician_signoff_cta">Mark Reviewed by Clinician</string>
+    <string name="summary_audit_trail_title">Version History &amp; Audit Trail</string>
 </resources>
